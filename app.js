@@ -1,4 +1,4 @@
-// 画面プロトタイプ。#案/画面 で開く（例: app.html#1/home）
+// 画面プロトタイプ。#案/画面 で開く（例: app.html#3/home）。案を書かなければ案3
 const P = [
   { id: 1, name: "緑が見えるデッキの家", city: "〇〇県〇〇市", town: "見本町 1-2", deal: "賃貸", price: 128000, layout: "3LDK", area: 98.5, on: true, photo: "img/house.jpg" },
   { id: 2, name: "見本町の平屋", city: "〇〇県〇〇市", town: "見本町 4-8", deal: "売却", price: 24800000, layout: "2LDK", area: 72.3, on: true },
@@ -56,7 +56,7 @@ const tools = () => `<div class="tools" role="toolbar" aria-label="道具">${[["
 const scene = () => `<div class="scene"><picture><source media="(max-width:760px)" srcset="img/scene-sp.jpg"><img src="img/scene-pc.jpg" alt="LDK。デッキへ出る窓とソファが見える"></picture>
 <svg class="ink" data-ink="${S.tool !== "walk"}">${S.lines.map(d => `<path d="${d}"/>`).join("")}</svg>
 ${S.tool === "walk" ? '<div class="stick" aria-hidden="true"><i></i></div>' : `<p class="hint">${S.tool === "circle" ? "聞きたい物を、ペンで囲んでください" : "残したいことを、画面に書いてください"}<button class="lnk" data-tool="walk">${S.tool === "circle" ? "囲み終える" : "メモを残す"}</button></p>`}</div>`;
-const mapbox = () => `<aside class="mapbox${S.look === "1" ? " only-sp" : ""}" data-open="${S.map}"><button class="fold" data-set="map=${!S.map}" aria-expanded="${S.map}">${S.map ? "地図を閉じる" : "地図"}</button>${S.map ? map() + floors() : ""}</aside>`;
+const mapbox = () => `<aside class="mapbox${S.look === "2" ? "" : " only-sp"}" data-open="${S.map}"><button class="fold" data-set="map=${!S.map}" aria-expanded="${S.map}">${S.map ? "地図を閉じる" : "地図"}</button>${S.map ? map() + floors() : ""}</aside>`;
 const eye = () => `<div class="eye"><button class="first" data-first>最初の場所へ戻る</button><button data-set="eyeOpen=${!S.eyeOpen}" aria-expanded="${S.eyeOpen}">目の高さ ${S.eye.toFixed(1)} m</button>${S.eyeOpen ? `<input type="range" min=".5" max="1.8" step=".1" value="${S.eye}" aria-label="目の高さ" data-eye>` : ""}</div>`;
 
 /* ---- 物件の登録 ---- */
@@ -79,19 +79,20 @@ const tabs = () => `<nav class="tabs" aria-label="物件の設定">${SETTINGS.ma
 const docs = () => `<ul class="lines">${DOCS.map(d => `<li><button data-none="資料の中身">${d}</button></li>`).join("")}</ul>`;
 const talk = c => `<p class="q">${c.q}</p>${answer(c.a)}`;
 
-const T1 = {
-  home: () => frame1(`<h1>物件一覧</h1><ul class="homes">${P.filter(p => p.on).map(p => `<li><button ${go("view")}><span class="nm"><strong>${p.name}</strong><small>${p.city}${p.town}</small></span><span class="pr">${cost(p)}</span><span class="sz">${p.layout}　${p.area} ㎡</span>${p.photo ? `<img src="${p.photo}" alt="">` : ""}</button></li>`).join("")}</ul>`),
+const pages1 = frame => ({
+  home: () => frame(`<h1>物件一覧</h1><ul class="homes">${P.filter(p => p.on).map(p => `<li><button ${go("view")}><span class="nm"><strong>${p.name}</strong><small>${p.city}${p.town}</small></span><span class="pr">${cost(p)}</span><span class="sz">${p.layout}　${p.area} ㎡</span>${p.photo ? `<img src="${p.photo}" alt="">` : ""}</button></li>`).join("")}</ul>`),
   chats: () => { const c = CHATS.find(c => c.id === S.chat);
-    return frame1(`<div class="split" data-detail="${S.detail}"><section class="idx"><h1>AIチャット履歴</h1>${byProp(CHATS, (p, rows) => `<h2>${p.name}</h2><ul class="lines">${rows.map(r => `<li><button data-set="chat=${r.id};detail=true"${cur(r.id === c.id)}>${r.q}<small>${r.t}</small></button></li>`).join("")}</ul>`)}</section>
+    return frame(`<div class="split" data-detail="${S.detail}"><section class="idx"><h1>AIチャット履歴</h1>${byProp(CHATS, (p, rows) => `<h2>${p.name}</h2><ul class="lines">${rows.map(r => `<li><button data-set="chat=${r.id};detail=true"${cur(r.id === c.id)}>${r.q}<small>${r.t}</small></button></li>`).join("")}</ul>`)}</section>
 <section class="det"><button class="lnk back" data-set="detail=false">AIチャット履歴へ戻る</button><div class="hd"><div><h2>${prop(c.p).name}</h2><small>${c.t}</small></div><button class="go" ${go("view")}>内見する</button></div>${talk(c)}<p class="after"><button class="lnk" ${go("view")}>質問した場所を 3D で見る</button></p></section></div>`); },
-  memos: () => frame1(`<h1>メモの一覧</h1>${byProp(MEMOS, (p, rows) => `<h2>${p.name}</h2><ul class="shots">${rows.map(m => `<li><button ${go("view")} title="書いた場所を 3D で見る"><img src="img/memo${m.id}.jpg" alt=""><span>${m.name}</span><small>${m.t}</small></button></li>`).join("")}</ul>`)}<p class="note">絵を押すと、書いた場所を 3D で開きます。</p>`),
-  manage: () => frame1(`<div class="hd"><h1>物件の管理</h1><button class="go" ${go("new", "step=0")}>物件を登録する</button></div><table class="tbl"><thead><tr><th>物件<th>価格<th>間取り・広さ<th>掲載<th>設定</thead><tbody>${P.map(p => `<tr><td><button class="lnk nmb" ${go("view")}>${p.name}</button><small>${p.city}${p.town}</small><td class="num"><span>${p.deal}</span> <span>${p.deal === "賃貸" && p.price ? "月 " : ""}${yen(p)}</span><td class="num"><span>${p.layout}</span> <span>${p.area} ㎡</span><td>${p.on ? "掲載中" : "<b>非公開</b>"}<td class="set">${SETTINGS.map(n => `<button class="lnk" ${n === "資料" ? go("docs", "p=" + p.id) : 'data-none="この設定の画面"'}>${n}</button>`).join("")}`).join("")}</tbody></table>`),
-  docs: () => frame1(`<button class="lnk crumb" ${go("manage")}>物件の管理へ戻る</button><div class="hd"><h1>${prop(S.p).name}</h1><button class="go" data-none="資料を書く画面">資料を書く</button></div>${tabs()}${docs()}`),
-  new: () => frame1(`<form class="reg" data-reg><h1>物件を登録する</h1><ol class="steps">${STEPS.map((n, i) => `<li${cur(i === S.step)} class="${i < S.step ? "done" : ""}">${i + 1}. ${n}</li>`).join("")}</ol>${PARTS[S.step]()}<div class="end"><button class="go" type="button" data-step="1">${S.step === 3 ? "登録する" : "次へ"}</button>${S.step ? '<button type="button" class="lnk" data-step="-1">戻る</button>' : `<button type="button" class="lnk" ${go("manage")}>やめる</button>`}</div></form>`),
+  memos: () => frame(`<h1>メモの一覧</h1>${byProp(MEMOS, (p, rows) => `<h2>${p.name}</h2><ul class="shots">${rows.map(m => `<li><button ${go("view")} title="書いた場所を 3D で見る"><img src="img/memo${m.id}.jpg" alt=""><span>${m.name}</span><small>${m.t}</small></button></li>`).join("")}</ul>`)}<p class="note">絵を押すと、書いた場所を 3D で開きます。</p>`),
+  manage: () => frame(`<div class="hd"><h1>物件の管理</h1><button class="go" ${go("new", "step=0")}>物件を登録する</button></div><table class="tbl"><thead><tr><th>物件<th>価格<th>間取り・広さ<th>掲載<th>設定</thead><tbody>${P.map(p => `<tr><td><button class="lnk nmb" ${go("view")}>${p.name}</button><small>${p.city}${p.town}</small><td class="num"><span>${p.deal}</span> <span>${p.deal === "賃貸" && p.price ? "月 " : ""}${yen(p)}</span><td class="num"><span>${p.layout}</span> <span>${p.area} ㎡</span><td>${p.on ? "掲載中" : "<b>非公開</b>"}<td class="set">${SETTINGS.map(n => `<button class="lnk" ${n === "資料" ? go("docs", "p=" + p.id) : 'data-none="この設定の画面"'}>${n}</button>`).join("")}`).join("")}</tbody></table>`),
+  docs: () => frame(`<button class="lnk crumb" ${go("manage")}>物件の管理へ戻る</button><div class="hd"><h1>${prop(S.p).name}</h1><button class="go" data-none="資料を書く画面">資料を書く</button></div>${tabs()}${docs()}`),
+  new: () => frame(`<form class="reg" data-reg><h1>物件を登録する</h1><ol class="steps">${STEPS.map((n, i) => `<li${cur(i === S.step)} class="${i < S.step ? "done" : ""}">${i + 1}. ${n}</li>`).join("")}</ol>${PARTS[S.step]()}<div class="end"><button class="go" type="button" data-step="1">${S.step === 3 ? "登録する" : "次へ"}</button>${S.step ? '<button type="button" class="lnk" data-step="-1">戻る</button>' : `<button type="button" class="lnk" ${go("manage")}>やめる</button>`}</div></form>`),
   login,
   view: () => `<div class="view"><header class="bar"><button class="lnk" ${go("home")}>一覧へ戻る</button><h1>${P[0].name}</h1>${tools()}${eye()}</header>${scene()}${mapbox()}
 <aside class="side" data-open="${S.panel}"><button class="fold" data-set="panel=${!S.panel}" aria-expanded="${S.panel}">${S.panel ? "たたむ" : "地図と質問を開く"}</button><div class="mp">${map()}${floors()}</div><div class="log" data-log>${S.log.map(e => `<p class="q">${esc(e.q)}</p>${answer(e.a, "view")}`).join("")}${examples()}</div><div class="foot">${askForm("送信")}${NOTE}</div></aside></div>`,
-};
+});
+const T1 = pages1(frame1);
 
 /* ======== 案2　街区の表示板 ======== */
 const plate = p => `<p class="plate"><small>${p.city}</small><b>${p.town}</b></p>`;
@@ -125,10 +126,16 @@ ${mapbox()}
 <div class="dock">${e && S.panel && S.tool === "walk" ? `<div class="say"><button class="fold" data-set="panel=false">閉じる</button><div class="log" data-log>${S.log.map(e => `<p class="q">${esc(e.q)}</p>${answer(e.a, "view")}`).join("")}${examples()}</div></div>` : ""}<div class="row">${tools()}${askForm("聞く")}${eye()}</div>${e ? (S.panel ? NOTE : '<p class="note"><button class="lnk" data-set="panel=true">これまでの質問と答えを開く</button></p>') : `<div class="note">${examples()}</div>`}</div></div>`; },
 };
 
+/* ======== 案3　案2 のヘッダーに、案1 の中身を入れる ======== */
+const frame3 = body => `<header class="top"><button class="logo" ${go("home", "detail=false")}>sumika</button><nav class="menu" aria-label="メニュー">${NAV1.map(([k, n, s]) => `<button ${go(k, "detail=false")}${cur(on1(k))}><span class="l">${n}</span><span class="s">${s}</span></button>`).join("")}</nav><button class="my" data-my>マイページ</button></header><main><div class="sheet">${body}</div></main>`;
+const T3 = pages1(frame3);
+
+const LOOKS = { 1: T1, 2: T2, 3: T3 };
+
 function render(keep) {
   const y = keep ? scrollY : 0, focus = keep && document.activeElement?.dataset?.set;
   document.body.className = `look${S.look} s-${S.screen}`;
-  app.innerHTML = (S.look === "2" ? T2 : T1)[S.screen]();
+  app.innerHTML = LOOKS[S.look][S.screen]();
   scrollTo(0, y);
   if (focus) [...app.querySelectorAll("[data-set]")].find(b => b.dataset.set === focus)?.focus();
   const log = app.querySelector("[data-log]"); if (log) log.scrollTop = [...log.querySelectorAll(".q")].at(-1)?.offsetTop - log.offsetTop - 12 || 0;
@@ -141,7 +148,8 @@ function read() {
   const [look, screen] = location.hash.slice(1).split("/");
   const next = T1[screen] ? screen : "home";
   if (look !== S.look || next !== S.screen) start(next);
-  S.look = look === "2" ? "2" : "1"; S.screen = next; render(); tell();
+  S.look = "3"; if (LOOKS[look]) S.look = look;
+  S.screen = next; render(); tell();
 }
 /** 外から画面を選んだときの、最初の状態。元の画面の写真とそろえる */
 function start(screen) {

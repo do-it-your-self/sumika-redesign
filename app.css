@@ -9,6 +9,12 @@
   --accent: #14489c; --soft: #eef1f6; --r: 0px;
   --font: "BIZ UDPGothic", "Hiragino Sans", "Yu Gothic UI", Meiryo, sans-serif;
 }
+/* 案3。--act は押して進むボタンと今いる所、--accent はロゴと上の帯の線、--pick は選んだ行と質問。--deep は白の上で読める青 */
+.look3 {
+  --bg: #eef3fb; --text: #16233a; --sub: #52607a; --line: #d5dfef; --edge: #7d93b8;
+  --accent: #6ba1ff; --soft: #e6efff; --pick: #b8d2ff; --act: #ffa305; --deep: #1f56c0; --r: 8px;
+  --font: system-ui, "Hiragino Sans", "Yu Gothic UI", Meiryo, sans-serif;
+}
 
 /* ==== 共通 ==== */
 *, ::before, ::after { box-sizing: border-box; margin: 0; padding: 0 }
@@ -121,6 +127,38 @@ dialog { margin: auto; border: 0; padding: 24px; width: min(360px, 90vw) } dialo
 
 .look1 .only-sp { display: none } .eye button:hover { text-decoration: underline; text-underline-offset: 4px } .look1 .eye { gap: 24px } .dock .eye { display: flex; gap: 24px } .say .ex { margin-top: 16px; padding-top: 10px; border-top: 1px solid var(--line) }
 
+/* ==== 案3　案2 のヘッダーに、案1 の中身。薄い青の地に、白い面を置く ==== */
+/* オレンジと青の上の文字は、白だと読みにくいので、濃い紺のままにする。選んだ所で文字を太くしない */
+.look3 :focus-visible { outline-color: var(--deep) } .look3 .lnk:hover { color: var(--deep) }
+.look3 .go { background: var(--act); color: var(--text) } .look3 .go:hover { filter: brightness(.93) }
+.look3 h1 { font-size: 24px } .look3 dialog { border-radius: 14px } .look3 #toast { border-radius: var(--r) }
+.look3 :is(.tabs, .floors, .steps, .tools) :is([aria-current], [aria-pressed=true]) { font-weight: inherit; border-bottom-color: var(--act) } .look3 :is(.tabs, .floors, .tools) :is([aria-current], [aria-pressed=true]) { background: var(--soft) }
+.look3 .top { display: flex; align-items: stretch; height: 60px; background: #fff; border-bottom: 3px solid var(--accent) } .look3 .top :focus-visible { outline-offset: -4px }
+.look3 .logo { background: var(--accent); font-weight: 700; font-size: 20px; padding: 0 28px; letter-spacing: .02em }
+.look3 .menu { display: flex; margin-left: 12px } .look3 .menu button { padding: 0 20px; font-weight: 600 } .look3 .menu .s { display: none } .look3 .menu button:hover { background: var(--soft) }
+.look3 .menu [aria-current] { background: var(--soft); box-shadow: inset 0 -5px var(--act) }
+.look3 .top + main { padding: 24px 32px 56px } .sheet { max-width: 1160px; margin: 0 auto; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 26px 32px 30px }
+.look3 .homes li:last-child, .look3 .tbl tr:last-child td, .look3.s-docs .lines > li:last-child { border-bottom: 0 } .look3 :is(.homes, .shots, .scan) img { border-radius: var(--r) }
+/* 質問の履歴は、面を左右の2枚に分ける。左の一覧は線で区切らず、選んだ行を薄い青で塗る */
+.look3.s-chats .sheet { background: none; border: 0; padding: 0 } .look3 .split { display: grid; grid-template-columns: 340px 1fr; gap: 16px; align-items: start } .look3 .split > section { background: #fff; border: 1px solid var(--line); border-radius: 14px }
+.look3 .idx { padding: 22px 12px 12px } .look3 .idx h1 { padding: 0 12px } .look3 .idx h2 { margin: 18px 12px 4px; font-size: 13px; font-weight: 400; color: var(--sub) } .look3 .idx .lines > li { border: 0 } .look3 .idx .lines button { border-radius: 10px }
+.look3 .lines [aria-current], .look3 .lines [aria-current]:hover { background: var(--pick) } .look3 .lines [aria-current] small { color: var(--text) }
+.look3 .det { padding: 24px 32px 28px } .look3 .det h2 { font-size: 18px } .look3 .det .hd { padding-bottom: 16px; border-bottom: 1px solid var(--line) }
+.look3 .q { width: fit-content; max-width: 88%; margin-left: auto; background: var(--pick); padding: 8px 16px; border-radius: 16px 16px 4px 16px }
+.look3.s-memos h2 { margin-top: 20px } .look3.s-new .sheet { max-width: 640px } .look3 .steps .done { color: var(--deep) }
+.look3.s-login { --bg: #fff } .look3 .login .logo { display: inline-block; font-size: 26px; padding: 4px 22px; border-radius: var(--r) }
+/* 内見。上の帯は案1 と同じ。右の面は、家の絵の上に浮かせる */
+.look3 .bar { position: absolute; z-index: 3; inset: 0 0 auto; height: 56px; background: #fff; display: flex; align-items: center; gap: 24px; padding: 0 24px } .look3 .bar h1 { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.look3 .tools { margin-left: 20px; align-self: stretch } .look3 .tools button { padding: 0 16px; border-block: 3px solid transparent } .look3 .tools button:hover { background: var(--soft) }
+.look3 .eye { margin-left: auto; display: flex; gap: 24px; flex-direction: row-reverse; font-size: 14px } .look3 .only-sp { display: none }
+.look3 .scene { top: 56px; height: calc(100% - 56px) } .look3 .scene img { object-position: 0 50% } .look3 .hint { top: 20px; border-radius: var(--r) }
+.look3 .side { position: absolute; z-index: 2; top: 68px; right: 12px; bottom: 12px; width: 348px; background: #fff; border-radius: 14px; box-shadow: 0 6px 24px rgb(22 35 58 / .28); display: flex; flex-direction: column }
+.look3 .side .fold { position: absolute; top: 8px; right: 14px; z-index: 1 } .look3 .side[data-open=false] { bottom: auto; width: auto } .look3 .side[data-open=false] > :not(.fold) { display: none } .look3 .side[data-open=false] .fold { position: static; padding: 9px 16px }
+.look3 .mp { border-bottom: 1px solid var(--line); padding: 26px 20px 0 } .look3 .mp .map { height: 236px } .look3 .log { flex: 1; padding: 16px 20px; min-height: 0 } .look3 .log .ex { margin-top: 24px; padding-top: 12px; border-top: 1px solid var(--line) }
+.look3 .foot { padding: 12px 16px 14px; border-top: 1px solid var(--line) } .look3 .foot .note { margin-top: 6px }
+.look3 .ask { border: 1px solid var(--edge); border-radius: 999px; padding: 3px; background: #fff } .look3 .ask:has(input:focus-visible) { outline: 2px solid var(--deep); outline-offset: 2px }
+.look3 .ask input { border: 0; background: none; padding: 6px 8px 6px 14px; outline: 0 } .look3 .ask .go { border-radius: 999px; padding: 6px 18px }
+
 /* ==== スマートフォン ==== */
 @media (max-width: 760px) {
   h1 { font-size: 20px }
@@ -153,4 +191,14 @@ dialog { margin: auto; border: 0; padding: 24px; width: min(360px, 90vw) } dialo
   .look1 .bar .eye, .look2 .dock .eye { position: fixed; z-index: 3; top: 48px; left: 0; margin: 0; display: grid; justify-items: start; gap: 0; background: #fff; font-size: 13px } .look2 .dock .eye { top: 45px }
   .view .eye button { padding: 9px 14px !important; min-height: 40px } .view .eye input { position: static !important; width: 150px !important; margin: 0 14px 8px; padding: 0 }
   .hint { top: 60px }
+
+  .look3 h1 { font-size: 20px } .look3 .top { height: 50px } .look3 .logo { padding: 0 18px }
+  .look3 .menu { position: fixed; z-index: 5; inset: auto 0 0; height: 56px; margin: 0; background: #fff; border-top: 1px solid var(--line) } .look3 .menu button { flex: 1; text-align: center; padding: 0 } .look3 .menu .l { display: none } .look3 .menu .s { display: inline } .look3 .menu [aria-current] { box-shadow: inset 0 4px var(--act) }
+  .look3 .top + main { padding: 10px 10px 76px } .sheet { padding: 16px 14px 20px } .look3 .tbl tbody tr:last-child { border-bottom: 0 } .look3 .idx { padding: 16px 6px 8px } .look3 .det { padding: 12px 16px 22px }
+  .look3 .bar { height: 48px; padding: 0 16px; gap: 14px } .look3 .bar .lnk { white-space: nowrap; font-size: 14px }
+  .look3 .bar .tools { position: fixed; z-index: 6; inset: auto 0 0; height: 52px; margin: 0; background: #fff; border-top: 1px solid var(--line) } .look3 .bar .tools button { padding: 0 }
+  .look3 .scene { top: 48px; height: calc(100% - 48px) } .look3 .stick { left: 16px; bottom: 16px } .look3 .view:has(.side[data-open=false]) .stick { bottom: 120px } .look3 .view:has(.side[data-open=true]) .scene { height: calc(54% - 100px) } .look3 .scene img { object-position: 50% 62% }
+  .look3 .side { top: auto; right: 0; bottom: 52px; left: 0; width: auto; height: 46%; border-radius: 14px 14px 0 0 } .look3 .side[data-open=false] { right: 8px; bottom: 60px; left: auto; height: auto; border-radius: 999px } .look3 .mp { display: none } .look3 .log { padding: 32px 16px 12px } .look3 .foot { padding: 8px 12px }
+  .look3 .only-sp { display: block; top: 48px; z-index: 4 }
+  .look3 .bar .eye { position: fixed; z-index: 3; top: 48px; left: 0; margin: 0; display: grid; justify-items: start; gap: 0; background: #fff; font-size: 13px }
 }
