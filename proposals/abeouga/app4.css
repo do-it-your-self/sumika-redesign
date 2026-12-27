@@ -1,0 +1,152 @@
+/* 案4「メジャーと赤ペン」
+   黄色（--tape）は測った値に、赤（--pen）は利用者が書いた線と、メモの番号にだけ使う。ほかは白と黒。
+   数字と英字は、図面やメジャーと同じ DIN の書体。日本語は、その後ろの書体で出る。選んだ所で文字を太くしない。 */
+:root {
+  --pencil: #5c5c5c; --rule: #d2d2d2; --edge: #8a8a8a; --wash: #f2f2f2; --tape: #ffd400; --pen: #d42a25;
+  --num: Bahnschrift, "DIN Alternate", "Roboto Condensed";
+  --font: var(--num), "BIZ UDPGothic", "Hiragino Sans", "Yu Gothic UI", Meiryo, sans-serif;
+}
+
+/* ==== 共通 ==== */
+*, ::before, ::after { box-sizing: border-box; margin: 0; padding: 0 }
+[hidden] { display: none !important }
+body { background: #fff; color: #000; font: 15px/1.7 var(--font); overflow-wrap: anywhere; font-variant-numeric: tabular-nums }
+button, input, select { font: inherit; color: inherit }
+button { background: none; border: 0; cursor: pointer; text-align: left } [role=button] { cursor: pointer }
+ul, ol { list-style: none } img { display: block; max-width: 100% } i { font-style: normal }
+small { display: block; font-size: 13px; color: var(--pencil); font-weight: 400 }
+h1 { font-size: 28px; line-height: 1.35 } h2 { font-size: 17px } h3 { font-size: 15px }
+:focus-visible { outline: 2px solid #000; outline-offset: 2px; box-shadow: 0 0 0 4px #fff }
+mark { background: var(--tape); color: #000; padding: 1px 3px; font-weight: 700 }
+.lnk { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px } .lnk:hover { text-decoration-thickness: 2px }
+.go { display: inline-block; background: #000; color: #fff; font-weight: 700; padding: 10px 24px; border-radius: 4px; white-space: nowrap; text-align: center } .go:hover { background: #333 }
+.sub { display: inline-block; border: 1.5px solid #000; padding: 8px 18px; border-radius: 4px; font-weight: 700; white-space: nowrap; background: #fff } .sub:hover { background: var(--wash) }
+.note { font-size: 13px; color: var(--pencil) } .empty { color: var(--pencil); margin-top: 24px } .back { display: inline-block; font-size: 14px; margin-bottom: 4px }
+.hd { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap }
+#toast { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); background: #000; color: #fff; padding: 10px 18px; font-size: 14px; z-index: 50; width: max-content; max-width: 90vw; border-radius: 4px }
+dialog { margin: auto; border: 1px solid #000; padding: 24px; width: min(360px, 90vw) } dialog::backdrop { background: rgb(0 0 0 / .45) } dialog p { margin-top: 12px } .row { display: flex; gap: 24px }
+
+/* 枠。ロゴの下の黄色い線は、両端に目盛りの付いた寸法線 */
+.top { display: flex; align-items: stretch; height: 60px; padding: 0 40px; border-bottom: 1px solid #000 }
+.mark { font-size: 24px; font-weight: 700; letter-spacing: .01em; line-height: 1; align-self: center }
+.mark::after { content: ""; display: block; height: 5px; margin-top: 4px; background: var(--tape); border-inline: 2px solid #000 }
+.nav { display: flex; margin-left: 40px } .nav button { padding: 0 18px; font-weight: 700; border-block: 4px solid transparent } .nav button:hover { background: var(--wash) } .nav [aria-current] { border-bottom-color: #000 }
+.me { margin-left: auto; align-self: center }
+.page { max-width: 1200px; margin: 0 auto; padding: 28px 40px 72px }
+
+/* 線で区切った一覧、切り替え、表 */
+.lines { border-top: 1px solid #000 } .lines > li { border-bottom: 1px solid var(--rule) }
+.lines button { display: flex; gap: 14px; align-items: baseline; width: 100%; padding: 12px 8px; min-height: 48px } .lines button:hover, .lines [aria-current] { background: var(--wash) }
+.no { flex: none; align-self: center; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 14px; font-weight: 700; line-height: 1; color: #fff; background: #000 } .no.m { background: var(--pen) }
+.t small { display: flex; flex-wrap: wrap; gap: 0 12px }
+.tabs { display: flex; border-bottom: 1px solid #000; margin: 18px 0 22px; overflow-x: auto } .tabs button { padding: 9px 18px; white-space: nowrap; border-bottom: 4px solid transparent } .tabs button:hover { background: var(--wash) } .tabs [aria-current] { border-color: #000 }
+.seg { display: flex; margin-bottom: 12px } .seg button { padding: 5px 16px; border: 1px solid #000; margin-right: -1px } .seg [aria-pressed=true] { background: #000; color: #fff }
+.spec > div { display: grid; grid-template-columns: 130px 1fr; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--rule) } dt { color: var(--pencil) }
+.info { columns: 2; column-gap: 56px; margin-top: 28px } .info section { break-inside: avoid; margin-bottom: 26px } .info h3 { border-bottom: 1px solid #000; padding-bottom: 4px }
+.facts { display: flex; flex-wrap: wrap; gap: 14px 0; margin: 24px 0; padding: 14px 0; border-block: 1px solid #000 } .facts > div { padding-right: 32px; margin-right: 32px; border-right: 1px solid var(--rule) } .facts > div:last-child { border: 0 }
+.facts dt { font-size: 13px } .facts dd { font-size: 24px; font-weight: 700; line-height: 1.3 } .facts dd i { font-size: 14px }
+.photos { display: flex; flex-wrap: wrap; gap: 12px; align-items: center } .photos img { width: 210px; height: 140px; object-fit: cover }
+.pr { white-space: nowrap } .pr b { font-size: 28px; line-height: 1.2 } .pr i { font-size: 13px; color: var(--pencil) }
+
+/* 間取り図。質問は黒、メモは赤の番号で置く */
+.map { display: block; width: 100% } .rm polygon { fill: transparent; stroke: #000; stroke-width: .05 } .rm[role=button]:hover polygon, .rm[role=button]:focus-visible polygon { fill: rgb(0 0 0 / .14) }
+.map text { font-size: .5px; font-weight: 700; text-anchor: middle; paint-order: stroke; stroke: #fff; stroke-width: .18; pointer-events: none }
+.pin circle { fill: #000; stroke: #fff; stroke-width: .08 } .pin.m circle { fill: var(--pen) } .pin text { fill: #fff; font-size: .44px; stroke: none } .pin.on circle { r: .5px; stroke: #000; stroke-width: .1; paint-order: stroke } .pin.on text { font-size: .52px }
+.me { fill: #000; stroke: #fff; stroke-width: .1; paint-order: stroke }
+.floors { display: flex } .floors button { flex: 1; text-align: center; padding: 6px; border-bottom: 3px solid var(--rule); font-size: 14px } .floors [aria-pressed=true] { border-color: #000 }
+
+/* ==== 物件の一覧 ==== */
+.s-home h2 { font-size: 15px; margin: 30px 0 8px } .s-home h1 + section h2 { margin-top: 16px }
+.homes { border-top: 1px solid #000 } .homes li { border-bottom: 1px solid var(--rule) }
+.homes button { display: grid; grid-template-columns: 1fr 80px 100px 230px 168px; gap: 24px; align-items: center; width: 100%; min-height: 100px; padding: 14px 0 }
+.homes button:hover strong { text-decoration: underline; text-underline-offset: 5px } .homes strong { display: block; font-size: 19px }
+.fig { font-size: 20px } .fig i { font-size: 13px } .homes .pr { text-align: right }
+.homes img { grid-column: 5; width: 168px; height: 112px; object-fit: cover; object-position: 60% 40% }
+
+/* ==== 物件の詳細。いちばん上は内見の入口 ==== */
+.head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px 24px; flex-wrap: wrap; margin: 8px 0 22px } .head h1 { font-size: 34px } .addr { color: var(--pencil) } .head .pr b { font-size: 44px }
+.acts { display: flex; align-items: center; gap: 24px } .pub { display: inline-flex; gap: 12px; align-items: baseline; white-space: nowrap }
+.enter { display: grid; grid-template-columns: minmax(0, 1fr) 370px; gap: 32px; align-items: start } .enter.solo { grid-template-columns: 1fr }
+.door { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9.4; background: #222; overflow: hidden } .enter.solo .door { aspect-ratio: auto; height: 140px; background: var(--wash) }
+.door img { width: 100%; height: 100%; object-fit: cover } .door .go { position: absolute; left: 24px; bottom: 24px; font-size: 18px; padding: 14px 36px } .door:hover .go { background: #333 }
+.plan .note { margin-top: 8px } .mine { margin-top: 36px } .mine h2 { margin-bottom: 8px }
+
+/* ==== 質問とメモ ==== */
+.board { display: grid; grid-template-columns: 380px 320px minmax(0, 1fr); gap: 36px; align-items: start } .board.noplan { grid-template-columns: 320px minmax(0, 1fr) }
+.board .plan { position: sticky; top: 16px } .one .back { display: none }
+.when { display: flex; gap: 14px; font-size: 13px; color: var(--pencil) } .q { font-size: 22px; line-height: 1.5; margin: 2px 0 12px } .ans { margin-top: 10px; font-size: 16px }
+.basis { display: flex; flex-wrap: wrap; gap: 0 16px; font-size: 13px; color: var(--pencil) } .memo { width: 100%; margin-top: 6px } .one > .go { margin-top: 24px }
+
+/* ==== 管理 ==== */
+.tbl { width: 100%; border-collapse: collapse; margin-top: 18px } .tbl th { text-align: left; font-size: 13px; font-weight: 400; color: var(--pencil); padding: 6px 16px 6px 0; border-bottom: 1px solid #000; white-space: nowrap }
+.tbl td { padding: 14px 16px 14px 0; border-bottom: 1px solid var(--rule); vertical-align: top } .nmb { font-weight: 700; font-size: 16px } .tbl .pr b { font-size: 18px } .yet { font-weight: 700 }
+.act { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; margin-bottom: 20px } .stamp { display: flex; gap: 20px; flex-wrap: wrap; font-size: 13px; color: var(--pencil) } .docs { max-width: 720px }
+
+/* 入力欄 */
+.fld { display: grid; gap: 5px; border: 0; margin-bottom: 18px; min-width: 0 } .fld > span, .fld > legend { font-size: 14px; font-weight: 700 } .fld > legend { margin-bottom: 5px }
+.fld input:not([type=radio], [type=checkbox]), .fld select { border: 1px solid var(--edge); border-radius: 4px; padding: 9px 11px; font-size: 16px; width: 100%; min-width: 0; background: #fff }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px } .three { display: grid; grid-template-columns: 1fr 1fr 110px; gap: 0 16px }
+.radios, .checks { display: flex; flex-wrap: wrap; gap: 2px 24px } .radios label, .checks label { display: flex; align-items: center; gap: 8px; min-height: 36px; cursor: pointer }
+input { accent-color: #000 } input[type=radio], input[type=checkbox] { width: 20px; height: 20px; flex: none } ::placeholder { color: #757575; opacity: 1 }
+.edit { display: grid; grid-template-columns: 150px minmax(0, 640px); gap: 0 48px; align-items: start; margin-top: 20px }
+.jump { position: sticky; top: 16px; display: grid } .jump button { padding: 7px 0; border-bottom: 1px solid var(--rule) } .jump button:hover { background: var(--wash) }
+.edit section { padding-bottom: 14px; scroll-margin-top: 16px } .edit h2 { border-bottom: 1px solid #000; padding-bottom: 4px; margin-bottom: 14px } .edit .sub { margin-bottom: 18px }
+.save { grid-column: 2; position: sticky; bottom: 0; background: #fff; border-top: 1px solid #000; padding: 12px 0; display: flex; gap: 24px; align-items: center }
+.reg { display: grid; grid-template-columns: 200px minmax(0, 520px); gap: 0 56px; align-items: start; margin-top: 20px } .reg h2 { margin-bottom: 14px }
+.steps li { display: flex; gap: 12px; align-items: center; padding: 9px 0; color: var(--pencil); border-bottom: 3px solid transparent; box-shadow: 0 1px var(--rule) } .steps [aria-current] { color: #000; border-bottom-color: #000 }
+.steps span { width: 26px; height: 26px; border: 1px solid var(--edge); border-radius: 50%; display: grid; place-items: center; font-size: 14px; line-height: 1 } .steps [aria-current] span { background: #000; color: #fff; border-color: #000 }
+.end { display: flex; gap: 28px; align-items: center; margin-top: 22px }
+.scan { display: flex; align-items: center; gap: 16px; border: 1px solid var(--edge); border-radius: 4px; padding: 12px; cursor: pointer; margin-bottom: 18px } .scan img { width: 128px } .scan:has(:checked) { outline: 2px solid #000; outline-offset: -1px }
+
+/* ==== ログイン。横の絵は、寸法線が両端まで入る幅にする ==== */
+.login { min-height: 100dvh; display: grid; grid-template-columns: 2fr 1fr } .pic { position: relative; overflow: hidden; background: #222 }
+.login form { align-self: center; justify-self: center; width: min(360px, 100%); padding: 24px } .login .mark { display: inline-block; font-size: 30px } .login h1 { margin: 28px 0 18px; font-size: 22px }
+.login .go { width: 100%; padding: 12px } .more { display: flex; gap: 24px; margin-top: 18px; font-size: 14px }
+
+/* ==== 内見 ==== */
+.view { position: relative; height: 100dvh; overflow: hidden; background: #222 }
+.scene, .scene img, .pic img, .over { position: absolute; inset: 0; width: 100%; height: 100% } .scene img, .pic img { object-fit: cover } .pic img { object-position: 0 50% }
+.over { pointer-events: none } .over[data-ink=true] { pointer-events: auto; touch-action: none; cursor: crosshair }
+.over path { fill: none; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke } .over .pen { stroke: var(--pen); stroke-width: 5px } .over .edge { stroke: #fff; stroke-width: 9px }
+/* 寸法線。黒いふちの上に、メジャーの黄色を重ねる */
+.over .dim path { stroke-linecap: butt } .over .dim .edge { stroke: #000 } .over .dim .tape { stroke: var(--tape); stroke-width: 5px }
+.dim rect { fill: var(--tape); stroke: #000; stroke-width: 2px; vector-effect: non-scaling-stroke } .dim text { fill: #000; text-anchor: middle; font-weight: 700; font-family: var(--num), sans-serif }
+.view :is(.vbar, .vtools, .vset > button, .pop, .vmap, .vchat, .vask, .hint, .tag) { background: #fff; border-radius: 4px; box-shadow: 0 0 0 1px rgb(0 0 0 / .3) }
+.vbar { position: absolute; top: 16px; left: 16px; display: flex; align-items: center; gap: 16px; padding: 8px 16px; max-width: calc(100% - 140px) }
+.vbar h1 { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis } .vbar .lnk, .here { white-space: nowrap } .here { font-size: 13px; color: var(--pencil) }
+.vtools { position: absolute; top: 72px; left: 16px; display: flex; overflow: hidden } .vtools button { padding: 9px 20px } .vtools button:hover { background: var(--wash) } .vtools [aria-pressed=true], .vtools [aria-pressed=true]:hover { background: #000; color: #fff }
+.vset { position: absolute; top: 16px; right: 16px; z-index: 3 } .vset > button { padding: 8px 16px }
+.pop { position: absolute; right: 0; top: 48px; width: 290px; padding: 14px 16px; display: grid; gap: 10px; font-size: 14px } .pop label { display: grid; grid-template-columns: 84px 1fr 54px; gap: 8px; align-items: center }
+.ql { display: flex; align-items: center } .ql span { width: 92px } .ql button { padding: 3px 16px; border: 1px solid #000; margin-right: -1px } .ql [aria-pressed=true] { background: #000; color: #fff }
+.vmap { position: absolute; top: 72px; right: 16px; width: 232px; padding: 0 12px 10px } .vmap[data-open=false] { width: auto; padding: 0 }
+.fold { font-size: 13px; text-decoration: underline; text-underline-offset: 4px } .vmap .fold { display: block; margin-left: auto; padding: 6px 0 } .vmap[data-open=false] .fold { padding: 8px 16px }
+.vchat { position: absolute; right: 16px; bottom: 16px; width: 360px; max-height: min(54%, 480px); display: flex; flex-direction: column; padding: 0 16px 12px } .vchat .fold { align-self: flex-end; padding: 8px 0 2px }
+.log { overflow-y: auto; overscroll-behavior: contain; min-height: 0; padding-bottom: 12px } .vchat .q { font-size: 15px; font-weight: 700; margin: 14px 0 0 } .vchat .q:first-child { margin-top: 0 } .vchat .ans { font-size: 15px; margin-top: 6px }
+.ex { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; margin-top: 14px } .ex:first-child { margin-top: 0 }
+.quote { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; padding: 6px 0; border-top: 1px solid var(--rule) }
+.ask { display: flex; gap: 8px } .ask input { flex: 1; min-width: 0; border: 1px solid var(--edge); border-radius: 4px; padding: 9px 12px; font-size: 16px } .ask .go { padding-inline: 18px } .vchat .note { margin-top: 6px; font-size: 12px }
+.vask { position: absolute; right: 16px; bottom: 16px; padding: 10px 22px; font-weight: 700 }
+.hint { position: absolute; left: 50%; top: 16px; transform: translateX(-50%); padding: 9px 16px; display: flex; align-items: center; gap: 18px; width: max-content; max-width: 92vw; font-size: 14px }
+.tag { position: absolute; transform: translate(-50%, 14px); display: flex; align-items: center; gap: 10px; padding: 8px 14px 8px 8px; width: max-content }
+.stick { display: none; position: absolute; left: 16px; bottom: 84px; width: 96px; height: 96px; border-radius: 50%; border: 2px solid #fff; background: rgb(0 0 0 / .3); place-content: center } .stick i { width: 40px; height: 40px; border-radius: 50%; background: #fff }
+
+/* ==== スマートフォン ==== */
+@media (max-width: 760px) {
+  h1 { font-size: 22px } .top { height: 50px; padding: 0 16px } .mark { font-size: 21px } .page { padding: 18px 16px 88px }
+  .nav { position: fixed; z-index: 5; inset: auto 0 0; height: 56px; margin: 0; background: #fff; border-top: 1px solid #000 } .nav button { flex: 1; text-align: center; padding: 0 } .nav [aria-current] { border-bottom-color: transparent; border-top-color: #000 }
+  .homes button { grid-template-columns: 1fr auto auto; gap: 4px 16px; min-height: 0 } .homes .nm { grid-column: 1 / -1; grid-row: 2 } .homes .fig { grid-row: 3; font-size: 17px } .homes .pr { grid-column: 1; grid-row: 3; text-align: left } .homes .pr b { font-size: 24px }
+  .homes img { grid-column: 1 / -1; grid-row: 1; width: 100%; height: 180px; margin-bottom: 6px }
+  .head h1 { font-size: 24px } .head .pr b { font-size: 32px } .acts { flex-wrap: wrap; gap: 12px 20px } .enter { grid-template-columns: 1fr; gap: 20px } .door .go { right: 16px; left: 16px; bottom: 16px }
+  .facts > div { padding-right: 18px; margin-right: 18px } .facts dd { font-size: 20px } .info { columns: 1 } .photos img { width: 104px; height: 70px } .spec > div { grid-template-columns: 110px 1fr }
+  .board, .board.noplan { grid-template-columns: 1fr; gap: 16px } .board .plan { position: static; width: 100%; max-width: 300px; margin: 0 auto }
+  .board[data-detail=true] :is(.plan, .list), .board[data-detail=false] .one { display: none } .one .back { display: inline-block; margin-bottom: 8px } .q { font-size: 19px }
+  .tbl, .tbl tbody { display: block } .tbl thead { display: none } .tbl tr { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; padding: 14px 0; border-bottom: 1px solid var(--rule) } .tbl td { border: 0; padding: 0 } .tbl td:first-child { grid-column: 1 / -1 }
+  .tbl td[data-th]::before { content: attr(data-th); display: block; font-size: 12px; color: var(--pencil) }
+  .edit, .reg { grid-template-columns: 1fr } .jump { position: static; display: flex; overflow-x: auto; gap: 18px; margin-bottom: 14px } .jump button { border: 0; white-space: nowrap; text-decoration: underline; text-underline-offset: 4px } .save { grid-column: 1; bottom: 56px }
+  .steps { display: flex; gap: 14px; margin-bottom: 18px } .steps li { box-shadow: none; padding: 0 0 6px; gap: 6px; font-size: 13px } .three { grid-template-columns: 1fr 1fr }
+  .login { grid-template-columns: 1fr; grid-template-rows: 200px auto } .login form { align-self: start }
+  .vbar { top: 8px; left: 8px; padding: 6px 12px; gap: 10px; max-width: calc(100% - 100px) } .here { display: none } .vset { top: 8px; right: 8px } .vset > button { padding: 6px 12px } .pop { top: 44px }
+  .vmap { top: 56px; right: 8px; width: 200px } .vtools { top: auto; right: 0; bottom: 0; left: 0; height: 52px; border-radius: 0 } .vtools button { flex: 1; text-align: center; padding: 0 }
+  .vchat { right: 0; bottom: 52px; left: 0; width: auto; max-height: 46%; border-radius: 0 } .vask { right: 8px; bottom: 64px } .view[data-pen=true] :is(.vchat, .vask) { display: none } .stick { display: grid }
+  .hint { top: 56px; right: 8px; left: 8px; transform: none; width: auto; flex-wrap: wrap; gap: 4px 14px } .tag { flex-wrap: wrap; max-width: 92vw } #toast { bottom: 120px }
+}
