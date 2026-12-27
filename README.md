@@ -9,6 +9,7 @@
 | 案 | 内容 |
 | --- | --- |
 | [furusawa](proposals/furusawa/README.md) | AIっぽい見た目を直す2案。押して動かせる試作を、元の画面と見比べられる |
+| [abeouga](proposals/abeouga/README.md) | 案を二つ作った。案3 は阿部が別に作っている OCR システムの画面の見た目を参考にさせて作らせた。案4 は、sumika の画面構成を元に、具体的な指示をせず、Fable の創発力に委ねたもの |
 
 ## 構成
 
