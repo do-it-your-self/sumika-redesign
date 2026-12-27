@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>sumika 案4　元の画面との見比べ</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:15px/1.7 "BIZ UDPGothic","Yu Gothic UI",Meiryo,sans-serif;color:#1a1a1a;background:#e4e4e2}
+button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid #1a1a1a;outline-offset:2px}
+.ctl{position:sticky;top:0;z-index:9;background:#fff;border-bottom:1px solid #999;padding:10px 24px 0}
+.r{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:center}
+.g{display:flex}.g button{padding:6px 14px;border:1px solid #777;margin-right:-1px}.g [aria-pressed=true]{background:#1a1a1a;border-color:#1a1a1a;color:#fff}
+.scr{display:flex;overflow-x:auto;margin-top:8px}.scr button{padding:8px 14px;white-space:nowrap;border-bottom:3px solid transparent}.scr [aria-pressed=true]{border-color:#1a1a1a}
+.stage{padding:20px 24px;display:flex;gap:24px;justify-content:center;align-items:flex-start}
+figure{min-width:0}figcaption{margin-bottom:6px;font-weight:700}figcaption small{font-weight:400;font-size:13px;margin-left:10px}.u{text-decoration:underline}
+.f{position:relative;overflow:hidden;background:#fff;outline:1px solid #999}
+.f>div{position:absolute;left:0;top:0;transform-origin:0 0}
+.f .old{overflow-y:auto;overflow-x:hidden;scrollbar-width:none;background:#fff}.f img{display:block;width:100%}.f iframe{border:0;display:block;width:100%;height:100%}
+.knob{position:absolute;top:0;bottom:0;width:36px;margin-left:-18px;cursor:ew-resize;touch-action:none}.knob::before{content:"";position:absolute;inset:0 16px;background:#e5322d}.knob::after{content:"元｜案";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#e5322d;color:#fff;font-size:13px;padding:6px 10px;white-space:nowrap}
+.txt{background:#fff;padding:28px 24px 60px;border-top:1px solid #999}.in{max-width:1080px;margin:auto}
+h1{font-size:16px;margin-right:auto}h2{font-size:18px;margin:32px 0 8px}h2:first-child{margin-top:0}.in li{margin:0 0 6px 1.3em}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;vertical-align:top;padding:9px 14px 9px 0;border-bottom:1px solid #ccc}th{font-size:13px;font-weight:400;color:#555}td:first-child{width:38%}
+.sw{display:flex;flex-wrap:wrap;gap:8px 24px;margin:12px 0 8px}.sw span{display:flex;align-items:center;gap:8px}.sw i{width:30px;height:30px;border:1px solid #999}
+@media(max-width:760px){.ctl,.stage,.txt{padding-inline:12px}.stage{flex-wrap:wrap}h1{width:100%}table,tbody,tr,td{display:block}thead{display:none}td:first-child{width:auto;border:0;padding-bottom:0;color:#555}}
+</style>
+</head>
+<body>
+<header class="ctl"><div class="r"><h1>sumika 案4　メジャーと赤ペン</h1>
+<div class="g" data-k="dev" role="group" aria-label="表示"><button data-v="pc">PC表示</button><button data-v="sp">スマホ表示</button></div>
+<div class="g" data-k="mode" role="group" aria-label="見比べ方"><button data-v="side">並べる</button><button data-v="over">重ねる</button><button data-v="one">1枚ずつ</button></div></div>
+<div class="scr" data-k="scr" role="group" aria-label="画面"></div></header>
+<div class="stage" id="stage"></div>
+<div class="txt"><div class="in" id="txt"></div></div>
+<script>
+const SCR = { home: "物件一覧", detail: "物件の詳細", view: "内見", pen: "囲む・書く", chats: "AIチャット履歴", memos: "メモの一覧", manage: "物件の管理", info: "物件情報", edit: "物件情報の編集", docs: "資料", new: "物件を登録する", login: "ログイン" };
+const NAME = "案4　メジャーと赤ペン";
+// 画面ごとの、元の画面と案4 の違い
+const C = {
+  home: [["写真の無い物件は、「-」とだけ書いた大きなベージュの面になる", "写真は右端に小さく置く。無い物件は、右が空くだけ"], ["価格、間取り、広さの位置が、カードごとにずれる", "3つを縦にそろえた。上から下へ比べられる"], ["賃貸と売却が、同じ一覧に混ざる", "賃貸と売却に分けた"], ["スマホでは、検索とメニューが画面の上の3分の1ほどを使う", "メニューは下の3つだけ。開いてすぐ物件が見える"]],
+  detail: [["外観の写真を横いっぱいに出す。内見は、その下のボタン", "家の中の絵を大きく出し、その上に「内見する」を置いた"], ["「内見する」で始めると、いつも同じ場所から始まる", "間取り図の部屋を押すと、その部屋から始まる"], ["自分が残した質問とメモは、別のメニューを開かないと見えない", "間取り図に番号で出す。下に一覧もある"], ["費用・交通・設備が、切り替え式", "切り替えをやめ、1枚の表に並べた"]],
+  view: [["測った値は、文の中の数字で読む", "家の絵の上に、黄色い寸法線でも描く。どの窓の、どこの長さかが分かる"], ["丸い帯が別々に浮き、準備中のツールが2つ並ぶ", "ツールは「歩く」「囲む・書く」の2つだけ"], ["目の高さ・感度・品質が、三本線のボタンの中", "「見え方」と名前を付けた"], ["根拠が、アイコン付きの札で並ぶ", "答えの下に文で書いた。測った値は黄色で塗る"]],
+  pen: [["囲んだ線が、ピンクから紫へ流れて光る", "赤ペンの線にした。白いふちを付けたので、家の色に埋もれない"], ["ツールの帯が、左上に3段になる", "案内は上に1行。ツールの帯は動かない"], ["「AI に質問」と「メモを残す」が小さい", "囲んだ所のすぐ下に、ボタンで出す"]],
+  chats: [["質問が日時の順に並ぶ。どこで聞いたかは、開くまで分からない", "間取り図に番号で置いた。場所から探せる"], ["質問とメモが、別の画面", "1つの画面にまとめた。質問だけ、メモだけにも絞れる"], ["会話がカードに入り、中に吹き出しと札が重なる", "質問を見出しにした文。測った値は黄色で塗る"]],
+  memos: [["小さな絵が並ぶ。どの部屋のメモかは、絵を見て判断する", "間取り図の赤い番号と、部屋の名前で分かる"], ["絵が小さく、書いた線が読みにくい", "選んだメモを右に大きく出す"]],
+  manage: [["物件を開かないと、設定が済んだか分からない", "物件情報・間取り図・資料・防犯の状態を表に出した。「まだ」を押すと、その設定へ移る"], ["公開の切り替えがスイッチ", "今の状態と「非公開にする」を文字で並べた"], ["登録ボタンが、全画面のメニューに破線で出る", "この画面の右上に置いた"]],
+  info: [["日本語の画面に「Edit」だけ英語", "「編集する」にした"], ["切り替えが2段。丸い帯と四角い帯で、形が違う", "設定の切り替えだけを残し、情報は1枚の表にした"], ["大きな写真が先にあり、情報は下のほう", "写真は小さく並べ、情報を上に寄せた"]],
+  edit: [["長い入力欄を、上から順に送って探す", "左に見出しを並べた。押すと、その欄へ移る"], ["入力欄に枠が無く、書いてある値と見分けにくい", "線で囲んだ"], ["6つの大きな箱に分かれている", "箱を外し、見出しと線で区切った"]],
+  docs: [["フォルダの絵が並び、名前は小さい", "名前を線で区切った一覧にした。長い名前も読める"], ["アップロードが、右半分を占める破線の枠", "ボタンにした。ドラッグできることは文で書いた"]],
+  new: [["進み具合が、名前と棒だけ", "左に番号付きで並べ、今の段階に太い線を引いた"], ["入力欄が、枠の無いベージュの面", "線で囲んだ"], ["「次へ」が、入力欄から離れた右下にある", "入力欄のすぐ下、左端にそろえた"]],
+  login: [["ここだけ黒い画面", "ほかの画面と同じ、白い地にそろえた"], ["何ができるサービスかは、名前でしか分からない", "寸法線を描いた家の絵を、横に出す"]],
+};
+const WHY = "内見に持って行く物（間取り図、メジャー、赤ペン）を、画面の決まりにしました。sumika に聞くことは、窓の大きさやドアの幅など、寸法の話が多いためです。黄色は測った値に、赤は利用者が書いた線とメモにだけ使い、ほかは白と黒にします。質問とメモは、日時の一覧だけでなく、間取り図の上の番号からも探せます。";
+const COL = [["#ffffff", "地"], ["#000000", "文字・線・押すボタン"], ["#5c5c5c", "補助の文字"], ["#ffd400", "測った値（メジャー）"], ["#d42a25", "書いた線とメモ（赤ペン）"], ["#d2d2d2", "区切りの線"]];
+const RULE = "数字と英字は、図面やメジャーと同じ DIN の書体（Windows の Bahnschrift、Mac と iPhone の DIN Alternate）。日本語は BIZ UDPゴシック。角の丸みは 4px。影は使わない。選んだ所で文字を太くしない（幅が変わって、隣がずれるため）。";
+const NEED = ["寸法線：測った所の両端の位置が要る。今のデータに入っているかは、まだ確かめていない", "間取り図の番号：質問とメモに保存してある視点から、床の上の位置を出す。部屋を描いていない家では、一覧だけを出す", "部屋から内見を始める：部屋の真ん中の視点を作って開く", "管理の表：物件ごとに、物件情報・間取り図・資料・防犯の状態を返す API が要る", "書体：Android には DIN の書体が入っていないので、配信するか、入っている書体で出す"];
+
+const S = { dev: "pc", mode: "side", scr: "home", cut: 50, old: false };
+const SIZE = { pc: [1440, 900], sp: [375, 812] };
+const $ = s => document.querySelector(s), stage = $("#stage");
+$(".scr").innerHTML = Object.entries(SCR).map(([k, n]) => `<button data-v="${k}">${n}</button>`).join("");
+const photo = () => `../../current/${S.scr}-${S.dev}.jpg`;
+const old = () => `<div class="old" tabindex="0" aria-label="元の画面"><img src="${photo()}" alt="元の「${SCR[S.scr]}」の画面"></div>`;
+const neo = () => `<div class="new"><iframe title="${NAME}の${SCR[S.scr]}" src="app.html#${S.scr}"></iframe></div>`;
+const fig = (cap, sub, body) => `<figure><figcaption>${cap}<small>${sub}</small></figcaption><div class="f">${body}</div></figure>`;
+const DRAW = {
+  side: () => fig("元の画面", "今のアプリの写真", old()) + fig(NAME, "押して動かせます", neo()),
+  over: () => fig("左が元の画面、右が" + NAME, "赤い線を動かします", neo() + old() + '<div class="knob" role="slider" tabindex="0" aria-label="元と案の境目" aria-valuemin="0" aria-valuemax="100"></div>'),
+  one: () => fig(NAME, '<button data-flip class="u">元の画面に切り替える</button>（スペースキーでも切り替わります）', neo()),
+};
+function draw() { S.old = false; stage.innerHTML = DRAW[S.mode](); fit(); paint(); }
+function fit() {
+  const [w, h] = SIZE[S.dev];
+  let n = 1;
+  if (S.mode === "side") n = 2;
+  let across = n;
+  if (innerWidth <= 760) across = 1;
+  const room = Math.floor((stage.clientWidth - 48 - 24 * (n - 1)) / across), tall = innerHeight - $(".ctl").offsetHeight - 70;
+  let k = Math.min(1, room / w);
+  // 1枚のときとスマホ表示は、画面の高さにも収める
+  if (n === 1 || S.dev === "sp") k = Math.min(k, Math.max(tall / h, .5));
+  stage.querySelectorAll(".f").forEach(f => { f.style.width = w * k + "px"; f.style.height = h * k + "px"; });
+  stage.querySelectorAll(".f>.old,.f>.new").forEach(d => { d.style.width = w + "px"; d.style.height = h + "px"; d.style.transform = `scale(${k})`; });
+  cut();
+}
+function cut() {
+  const k = $(".knob");
+  if (!k) return;
+  k.style.left = S.cut + "%"; k.setAttribute("aria-valuenow", Math.round(S.cut));
+  $(".old").style.clipPath = `inset(0 ${100 - S.cut}% 0 0)`;
+}
+function paint() {
+  document.querySelectorAll("[data-k]").forEach(g => g.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", S[g.dataset.k] === b.dataset.v)));
+  $("#txt").innerHTML = `<h2>「${SCR[S.scr]}」で変えた所</h2><table><thead><tr><th>元の画面<th>案4</thead><tbody>${C[S.scr].map(r => `<tr><td>${r[0]}<td>${r[1]}`).join("")}</tbody></table>
+<h2>案4 の決まり</h2><p>${WHY}</p><div class="sw">${COL.map(([c, n]) => `<span><i style="background:${c}"></i>${n} ${c}</span>`).join("")}</div><p>${RULE}</p>
+<h2>案4 を実際に作るときに要ること</h2><ul>${NEED.map(t => `<li>${t}</li>`).join("")}</ul>
+<h2>この資料について</h2><p>元の画面は、2026年12月27日の main に、見本の物件を入れて撮った写真です。物件名、住所、価格は見本です。家の中の絵は、実際のスキャンから撮りました。試作の内見は、歩く動きを省いています。間取り図と防犯の画面は、試作に入れていません。</p>`;
+}
+const save = () => history.replaceState(null, "", "#" + [S.dev, S.mode, S.scr].join("-"));
+function flip() {
+  S.old = !S.old;
+  const shown = $(".f .old");
+  if (shown) shown.remove();
+  if (!shown) $(".f").insertAdjacentHTML("beforeend", old());
+  let cap = NAME, label = "元の画面に切り替える";
+  if (S.old) { cap = "元の画面"; label = "案に切り替える"; }
+  $("figcaption").firstChild.textContent = cap; $("[data-flip]").textContent = label; fit();
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if ("flip" in b.dataset) return flip();
+  const g = b.closest("[data-k]");
+  if (!g || S[g.dataset.k] === b.dataset.v) return;
+  S[g.dataset.k] = b.dataset.v; save(); draw();
+});
+addEventListener("keydown", e => {
+  if (S.mode === "one" && e.key === " " && !e.target.closest("button,input")) { e.preventDefault(); flip(); }
+  if (!e.target.matches(".knob")) return;
+  let by = 0;
+  if (e.key === "ArrowLeft") by = -2;
+  if (e.key === "ArrowRight") by = 2;
+  if (by) { S.cut = Math.max(0, Math.min(100, S.cut + by)); cut(); e.preventDefault(); }
+});
+stage.addEventListener("pointerdown", e => {
+  const k = e.target.closest(".knob");
+  if (!k) return;
+  k.setPointerCapture(e.pointerId);
+  k.onpointermove = m => { const r = k.parentNode.getBoundingClientRect(); S.cut = Math.max(0, Math.min(100, (m.clientX - r.left) / r.width * 100)); cut(); };
+  k.onpointerup = () => { k.onpointermove = null; };
+});
+// 案の中で画面を移ったら、元の画面と説明も合わせる
+addEventListener("message", e => {
+  const m = e.data;
+  if (!m || !SCR[m.sumika] || m.sumika === S.scr) return;
+  S.scr = m.sumika; save();
+  stage.querySelectorAll(".old img").forEach(i => { i.src = photo(); i.alt = `元の「${SCR[S.scr]}」の画面`; i.parentNode.scrollTop = 0; });
+  paint();
+});
+addEventListener("resize", fit);
+const h = location.hash.slice(1).split("-");
+if (SIZE[h[0]] && DRAW[h[1]] && SCR[h[2]]) [S.dev, S.mode, S.scr] = h;
+draw();
+</script>
+</body>
+</html>
