@@ -1,4 +1,4 @@
-// 案4 の画面の試作。app.html#画面 で開く（例: app.html#detail）
+// 案4 の画面の試作。app4.html#画面 で開く（例: app4.html#detail）
 const P = [
   { id: 1, name: "緑が見えるデッキの家", city: "〇〇県〇〇市", town: "見本町 1-2", deal: "賃貸", price: 128000, layout: "3LDK", area: 98.5, on: true, photos: ["img/house.jpg", "img/scene-pc.jpg", "img/kitchen.jpg"], cats: ["庭付き", "駐車場 2 台"], edited: "2026/12/26 14:30", made: "2026/12/20 10:00", ready: { info: "入力済み", plan: "2 階ぶん", docs: "4 件", sec: "高 2 件" } },
   { id: 2, name: "見本町の平屋", city: "〇〇県〇〇市", town: "見本町 4-8", deal: "売却", price: 24800000, layout: "2LDK", area: 72.3, on: true, photos: [], cats: ["平屋"], edited: "-", made: "-", ready: {} },

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>sumika 画面プロトタイプ</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="app3.css">
+</head>
+<body>
+<div id="app"></div>
+<p id="toast" role="status" hidden></p>
+<dialog id="my" aria-label="マイページ"><h2>マイページ</h2><p>ログイン：mihon@example.com</p><div id="mine" class="pop"></div><p><button class="lnk" data-out>ログアウト</button><button class="lnk" data-close>閉じる</button></p></dialog>
+<dialog id="photo" aria-label="写真"><img alt="物件の写真"><p><button class="lnk" data-close>閉じる</button></p></dialog>
+<dialog id="cat" aria-label="カテゴリーを選ぶ"><h2>カテゴリーを選ぶ</h2><label class="fld"><span>探すか、新しい名前を入れる</span><input type="text" autocomplete="off"></label><div id="cats"></div><p><button class="go" data-close>決める</button></p></dialog>
+<dialog id="sure"><form method="dialog"><h2></h2><p></p><div class="end"><button class="go" value="yes"></button><button class="lnk" value="no">やめる</button></div></form></dialog>
+<script src="app3.js"></script>
+</body>
+</html>

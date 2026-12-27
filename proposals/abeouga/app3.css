@@ -1,0 +1,183 @@
+/* ==== 案3 の見た目の決まり ====
+   古澤案の案1 の決まりを土台にして、枠、色、面だけを替えてある（下の「案3 の上書き」）。
+   --act は押して進むボタンと今いる所、--accent はロゴと上の帯の線、--pick は選んだ行と質問。--deep は白の上で読める青 */
+.look3 {
+  --bg: #eef3fb; --text: #16233a; --sub: #52607a; --line: #d5dfef; --edge: #7d93b8;
+  --accent: #6ba1ff; --soft: #e6efff; --pick: #b8d2ff; --act: #ffa305; --deep: #1f56c0; --r: 8px;
+  --font: system-ui, "Hiragino Sans", "Yu Gothic UI", Meiryo, sans-serif;
+}
+
+/* ==== 共通 ==== */
+*, ::before, ::after { box-sizing: border-box; margin: 0; padding: 0 }
+[hidden] { display: none !important }
+body { background: var(--bg); color: var(--text); font: 15px/1.7 var(--font); overflow-wrap: anywhere }
+button, input { font: inherit; color: inherit }
+button { background: none; border: 0; cursor: pointer; text-align: left }
+ul, ol { list-style: none } img { display: block; max-width: 100% }
+small { display: block; font-size: 13px; color: var(--sub); font-weight: 400 }
+h1 { font-size: 22px; line-height: 1.4 } h2 { font-size: 15px } h3 { font-size: 15px }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+.num, .pr, .sz, small { font-variant-numeric: tabular-nums }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+.lnk { text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--edge) }
+.lnk:hover { color: var(--accent); text-decoration-color: currentColor }
+.go { background: var(--accent); color: #fff; font-weight: 700; padding: 9px 22px; border-radius: var(--r); white-space: nowrap }
+.go:hover { filter: brightness(.85) }
+.hd { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap }
+.lines > li { border-bottom: 1px solid var(--line) }
+.lines button { width: 100%; padding: 11px 12px; min-height: 48px }
+.lines button:hover { background: var(--soft) }
+.back { display: none }
+.note { font-size: 12px; color: var(--sub) }
+.q { font-weight: 700; margin-top: 18px } .ans { margin-top: 8px }
+.basis { font-size: 13px; color: var(--sub); display: flex; flex-wrap: wrap; gap: 0 14px }
+.fld { display: grid; gap: 5px; border: 0; margin-bottom: 18px; min-width: 0 }
+.fld > span, .fld > legend { font-size: 14px; font-weight: 700 } .fld > legend { margin-bottom: 5px }
+.fld input:not([type=radio]) { border: 1px solid var(--edge); border-radius: var(--r); padding: 9px 11px; font-size: 16px; width: 100%; min-width: 0; background: #fff }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px }
+.radios { display: flex; gap: 24px } .radios label { display: flex; align-items: center; gap: 8px; min-height: 40px; cursor: pointer }
+input { accent-color: var(--accent) } .radios input, .scan > input { width: 20px; height: 20px; flex: none }
+::placeholder { color: #6f6f6f; opacity: 1 }
+.scan { display: flex; align-items: center; gap: 16px; border: 1px solid var(--edge); border-radius: var(--r); padding: 12px; cursor: pointer; margin-bottom: 18px }
+.scan img { width: 128px } .scan:has(:checked) { outline: 2px solid var(--accent); outline-offset: -1px }
+.spec > div { display: grid; grid-template-columns: 110px 1fr; border-bottom: 1px solid var(--line); padding: 9px 0 } dt { color: var(--sub) }
+.end { display: flex; gap: 28px; align-items: center; margin-top: 26px }
+.login { min-height: 100dvh; display: grid; justify-items: center; align-content: center; padding: 24px }
+.login form { width: min(360px, 100%) } .login h1 { margin: 22px 0 18px } .login .go { width: 100%; text-align: center; padding: 12px }
+.more { display: flex; gap: 24px; margin-top: 18px; font-size: 14px }
+#toast { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); background: #14171c; color: #fff; padding: 10px 18px; font-size: 14px; z-index: 50; width: max-content; max-width: 90vw }
+dialog { margin: auto; border: 0; padding: 24px; width: min(360px, 90vw) } dialog::backdrop { background: rgb(0 0 0 / .45) } dialog p { margin-top: 12px; display: flex; gap: 24px }
+
+/* 内見 */
+.view { position: relative; height: 100dvh; overflow: hidden; background: #16171b }
+.scene, .scene img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover }
+.ink { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none } .ink[data-ink=true] { pointer-events: auto; touch-action: none; cursor: crosshair }
+.ink path { fill: none; stroke: #e5322d; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round }
+.hint { position: absolute; left: 50%; top: 84px; transform: translateX(-50%); background: #fff; padding: 9px 16px; display: flex; gap: 18px; width: max-content; max-width: 92vw; font-size: 14px }
+.stick { display: none; position: absolute; width: 96px; height: 96px; border-radius: 50%; border: 2px solid #fff; background: rgb(0 0 0 / .3); place-content: center } .stick i { width: 40px; height: 40px; border-radius: 50%; background: #fff }
+.map { display: block; width: 100% } .map polygon { fill: transparent; stroke: #555; stroke-width: .04 } .map .here { fill: var(--accent); fill-opacity: .22 }
+.map text { font-size: .52px; text-anchor: middle; paint-order: stroke; stroke: #fff; stroke-width: .16 } .map .me { fill: var(--accent); stroke: #fff; stroke-width: .08; paint-order: stroke }
+.floors { display: flex } .floors button { flex: 1; text-align: center; padding: 6px; border-bottom: 2px solid transparent; font-size: 14px } .floors [aria-pressed=true] { border-color: var(--accent); font-weight: 700 }
+.ask { display: flex } .ask input { flex: 1; min-width: 0; border: 1px solid var(--edge); border-right: 0; padding: 9px 12px; font-size: 16px; border-radius: var(--r) 0 0 var(--r); background: #fff } .ask .go { border-radius: 0 var(--r) var(--r) 0; padding-inline: 18px }
+.tools { display: flex } .tools button { white-space: nowrap }
+.ex { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px }
+.log { overflow-y: auto; overscroll-behavior: contain } .log .q:first-child { margin-top: 0 }
+.eye { position: relative; white-space: nowrap }
+.fold { font-size: 13px; text-decoration: underline; text-underline-offset: 4px }
+
+/* ==== 案1 ==== */
+.look3 .login { max-width: none }
+.homes { margin-top: 16px; border-top: 1px solid var(--line) } .homes li { border-bottom: 1px solid var(--line) }
+.homes button { display: grid; grid-template-columns: 1fr 210px 150px 240px; gap: 20px; align-items: center; width: 100%; padding: 18px 0; min-height: 104px }
+.homes button:hover strong { text-decoration: underline; text-underline-offset: 4px } .homes strong { font-size: 18px } .homes img { width: 240px; height: 150px; object-fit: cover; object-position: 60% 40%; grid-column: 4; margin: -6px 0 }
+.pr b { font-size: 20px } .pr .deal { font-size: 13px; color: var(--sub) }
+.look3 .split { display: grid; grid-template-columns: 300px 1fr; gap: 48px } .look3 .idx h2 { margin: 22px 0 6px } .look3 .lines { border-top: 1px solid var(--line) }
+.look3 .lines [aria-current] { background: var(--soft); box-shadow: inset 4px 0 var(--accent); font-weight: 700 }
+.look3 .det h2 { font-size: 18px } .look3 .det .hd { padding-bottom: 16px; border-bottom: 1px solid var(--line) } .look3 .det .q { font-size: 17px } .after { margin-top: 24px; padding-top: 14px; border-top: 1px solid var(--line) } .look3 .det { max-width: 640px }
+.shots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px 20px; margin: 10px 0 24px } .shots button { width: 100% } .shots img { width: 100%; aspect-ratio: 16/9; object-fit: cover; margin-bottom: 8px } .shots button:hover span { text-decoration: underline; text-underline-offset: 4px } .look3.s-memos h2 { margin-top: 20px }
+.tbl { width: 100%; border-collapse: collapse; margin-top: 18px } .tbl th { text-align: left; font-size: 13px; color: var(--sub); font-weight: 400; padding: 6px 12px 6px 0; border-bottom: 1px solid var(--edge) } .tbl td { padding: 14px 12px 14px 0; border-bottom: 1px solid var(--line); vertical-align: top } .tbl .num span { display: block } .nmb { font-weight: 700; font-size: 16px } .set .lnk { margin-right: 16px; white-space: nowrap }
+.crumb { font-size: 14px; margin-bottom: 8px } .tabs { display: flex; border-bottom: 1px solid var(--line); margin: 14px 0 0 } .tabs button { padding: 9px 18px; border-bottom: 3px solid transparent; margin-bottom: -1px; white-space: nowrap } .tabs button:hover { background: var(--soft) } .tabs [aria-current] { border-color: var(--accent); font-weight: 700 }
+.look3 .reg { max-width: 560px } .steps { display: flex; flex-wrap: wrap; gap: 4px 24px; margin: 10px 0 26px; font-size: 14px; color: var(--sub) } .steps [aria-current] { color: var(--text); font-weight: 700; border-bottom: 3px solid var(--accent) } .steps .done { color: var(--accent) }
+.look3 .bar { position: absolute; z-index: 3; inset: 0 0 auto; height: 56px; background: #fff; display: flex; align-items: center; gap: 24px; padding: 0 24px } .look3 .bar h1 { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis } .look3 .tools { margin-left: 20px; align-self: stretch } .look3 .tools button { padding: 0 16px; border-bottom: 3px solid transparent; border-top: 3px solid transparent } .look3 .tools [aria-pressed=true] { border-bottom-color: var(--accent); font-weight: 700 } .look3 .tools button:hover { background: var(--soft) } .look3 .eye { margin-left: auto; display: flex; font-size: 14px }
+.look3 .scene { top: 56px; height: calc(100% - 56px) } .look3 .scene img { object-position: 0 50% } .look3 .hint { top: 20px }
+.look3 .side { position: absolute; z-index: 2; top: 56px; right: 0; bottom: 0; width: 340px; background: #fff; border-left: 1px solid var(--line); display: flex; flex-direction: column; border-top: 1px solid var(--line) }
+.look3 .side .fold { position: absolute; top: 8px; right: 14px; z-index: 1 } .look3 .side[data-open=false] { bottom: auto; width: auto } .look3 .side[data-open=false] > :not(.fold) { display: none } .look3 .side[data-open=false] .fold { position: static; padding: 9px 16px }
+.look3 .mp { border-bottom: 1px solid var(--line); padding: 26px 20px 0 } .look3 .mp .map { height: 236px } .look3 .log { flex: 1; padding: 16px 20px; min-height: 0 } .look3 .log .ex { margin-top: 24px; padding-top: 12px; border-top: 1px solid var(--line) } .look3 .foot { padding: 12px 20px; border-top: 1px solid var(--line) } .look3 .foot .note { margin-top: 6px }
+
+/* ==== 案2 ==== */ .look2 .menu button:hover, .my:hover { background: var(--soft) } .my { margin-left: auto; padding: 0 28px }
+.plate { display: inline-flex; align-items: baseline; gap: 10px; background: var(--accent); color: #fff; border-radius: 5px; padding: 7px 16px; outline: 1px solid #fff; outline-offset: -4px; line-height: 1.5 } .plate small { color: #fff; font-size: 12px } .plate b { font-size: 18px; letter-spacing: .04em } .look2 .idx > :is(h1, h2, .hd, .filter) { padding-inline: 28px } .look2 .idx .lines button > span:not(.kind, .hid) { flex: 1; min-width: 0 } .look2 .lines [aria-current] :is(small, .kind) { color: #fff } .kind { font-size: 13px; color: var(--sub); width: 2.2em } .hid { font-size: 13px; font-weight: 700 } .big { font-size: 28px; line-height: 1.4; margin-top: 12px } .when { color: var(--sub) }
+.ov { display: grid; grid-template-columns: 1fr minmax(0, 420px); gap: 40px; align-items: start } .ov .go { padding: 12px 34px; font-size: 16px }
+.facts { display: grid; grid-template-columns: repeat(3, auto) 1fr; gap: 10px 32px; margin: 16px 0 24px } .facts .w { grid-column: 1 / -1; grid-row: 1 } .facts dt { font-size: 13px } .facts dd { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums } .facts .w dd { font-size: 32px; line-height: 1.3 } .facts small { display: inline; font-size: 14px; color: inherit } .mine { display: grid; grid-template-columns: 1fr minmax(0, 420px); gap: 40px } .thumbs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; align-content: start } .thumbs img { aspect-ratio: 4/3; object-fit: cover; width: 100% } .thumbs button { width: 100% } .mine .lines button { padding-left: 0 }
+.filter { display: flex; margin-top: 12px } .filter button { border: 1px solid var(--edge); padding: 6px 16px; margin-right: -1px } .filter [aria-pressed=true] { background: var(--text); border-color: var(--text); color: #fff; font-weight: 700 } .full { margin-top: 16px; width: 100%; max-width: 760px }
+.wide { display: block; margin: 14px 28px 20px }
+.mapbox { position: absolute; top: 0; right: 0; background: #fff; width: 250px; padding: 8px 14px 0 } .mapbox[data-open=false] { width: auto; padding: 0 } .mapbox .fold { display: block; margin-left: auto; padding: 4px 0 } .mapbox[data-open=false] .fold { padding: 14px 20px } .mapbox .map { height: 216px }
+.dock { position: absolute; left: 0; right: 0; bottom: 0; background: #fff; padding: 12px 24px 8px } .dock .row { display: grid; grid-template-columns: 264px minmax(0, 640px) 1fr; gap: 24px; align-items: center } .dock .eye { justify-self: end; font-size: 14px } .dock .eye > button { padding: 8px 0 } .dock .note { margin: 5px 0 0 288px }
+.say { position: absolute; left: 312px; bottom: calc(100% + 16px); width: min(560px, 60vw); background: #fff; padding: 14px 20px 16px } .say .log { max-height: 34vh; padding-right: 48px } .say .fold { position: absolute; top: 12px; right: 18px; z-index: 1 }
+
+.look3 .only-sp { display: none } .eye button:hover { text-decoration: underline; text-underline-offset: 4px } .look3 .eye { gap: 24px } .dock .eye { display: flex; gap: 24px } .say .ex { margin-top: 16px; padding-top: 10px; border-top: 1px solid var(--line) }
+
+/* 物件の情報と、編集 */
+select, textarea { font: inherit; color: inherit } .fld select { border: 1px solid var(--edge); border-radius: var(--r); padding: 9px 8px; font-size: 16px; width: 100%; min-width: 0; background: #fff }
+.sub { border: 1px solid var(--accent); color: var(--accent); border-radius: var(--r); padding: 7px 18px; font-weight: 700; white-space: nowrap; background: #fff } .sub:hover { background: var(--soft) }
+.info { display: grid; grid-template-columns: 1fr 1fr; gap: 28px 48px; margin-top: 28px } .info h3, .edit h3 { font-size: 16px } .info .spec { border-top: 1px solid var(--edge); margin-top: 6px } .empty { margin-top: 24px; color: var(--sub) }
+.photos { display: grid; gap: 6px } .photos button:not(.add) { display: block; min-width: 0; cursor: zoom-in } .photos img { width: 100%; height: 100%; object-fit: cover }
+.lead .photos, .ov .photos { grid-template-columns: 1fr 1fr } .lead .photos button:first-child, .ov .photos button:first-child { grid-column: 1 / -1; aspect-ratio: 16/10 } .lead .photos button, .ov .photos button { aspect-ratio: 16/10 } .lead .photos img, .ov .photos img { object-position: 55% 45% }
+.photos:has(.add) { display: flex; align-items: end; gap: 8px; margin: 18px 0 } .photos:has(.add) button:not(.add) { width: 168px; height: 105px } .add { padding: 4px 8px }
+.lead { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 40px; margin-top: 18px; align-items: start } .lead[data-photo=false] { grid-template-columns: minmax(0, 520px) } .lead .spec { border-top: 1px solid var(--line) } .yen { font-size: 24px; line-height: 1.3 }
+.sum { display: flex; flex-wrap: wrap; gap: 4px 28px; align-items: baseline; margin-top: 8px } .pub { display: inline-flex; gap: 14px; align-items: baseline } .pub .lnk { font-size: 14px }
+.act { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; margin: 20px 0 4px } .stamp { font-size: 13px; color: var(--sub); display: flex; flex-wrap: wrap; gap: 0 20px } .docs { margin-top: 14px }
+.edit section { display: grid; grid-template-columns: 150px minmax(0, 1fr); border-top: 1px solid var(--edge); padding: 22px 0 6px; margin-top: 16px } .edit section + section { margin-top: 0 }
+.two { gap: 0 20px } .fee { display: grid; grid-template-columns: 1fr 1fr; gap: 8px } .sta { display: grid; grid-template-columns: 1fr 1fr 110px auto; gap: 12px; align-items: end } .sta .lnk { margin-bottom: 28px } [data-stas] + .sub { margin-bottom: 18px }
+.checks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px 16px } .checks label { display: flex; gap: 8px; align-items: center; min-height: 34px; cursor: pointer } .checks input { width: 18px !important; height: 18px; flex: none; padding: 0 !important }
+.save { position: sticky; bottom: 0; background: #fff; border-top: 1px solid var(--edge); padding: 14px 0; display: flex; justify-content: flex-end } #err { color: #b3261e }
+.look3 .det h2 + small { margin: 0 } .tbl .ph { width: 128px; padding: 8px 0 } .tbl .ph img { width: 128px; height: 72px; object-fit: cover; object-position: 60% 40% }
+/* 囲む・書く、見え方 */
+.ink .edge { stroke: #fff; stroke-width: 9 }
+.tag { position: absolute; background: #fff; padding: 10px 14px 14px; width: 228px } .tag p { display: flex; justify-content: space-between; font-weight: 700; margin-bottom: 8px } .tag p .lnk { font-weight: 400; font-size: 14px } .tag div { display: flex; gap: 8px } .tag :is(.go, .sub) { padding: 7px 0; flex: 1; text-align: center; font-size: 14px }
+.hint { align-items: center } .quote { font-size: 14px; display: flex; gap: 14px; margin-bottom: 6px } .dock .quote { margin-top: -2px }
+.eye > button { padding: 8px 10px } .eye > [aria-expanded=true] { font-weight: 700 } .view .pop { position: absolute; right: 0; top: calc(100% + 9px); background: #fff; padding: 16px 20px; width: 330px; z-index: 6; border: 1px solid var(--line) } .dock .eye .pop { top: auto; bottom: calc(100% + 20px) }
+.pop { display: grid; gap: 12px; font-size: 14px } .pop label, .ql { display: grid; grid-template-columns: 84px 1fr 56px; align-items: center; gap: 10px } .pop input { width: 100%; min-width: 0 } .pop output { text-align: right; font-variant-numeric: tabular-nums } .ql { grid-template-columns: 84px repeat(3, 1fr); gap: 0 } .ql button { text-align: center; padding: 6px 0; border: 1px solid #7d7d7d; margin-right: -1px } .ql [aria-pressed=true] { background: #1c1b1a; color: #fff; font-weight: 700 }
+#mine { margin: 18px 0 } #photo { width: min(1100px, 94vw); padding: 12px } #photo p { margin-top: 8px } #photo img { width: 100% }
+
+.cats { color: var(--text) } [aria-current] .cats { color: inherit } .det > .cats, .ov .cats { font-size: 14px }
+.pick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px } #cat .fld { margin: 14px 0 6px } #cats { height: 230px; overflow-y: auto; display: grid; align-content: start; justify-items: start } #cats label { display: flex; gap: 10px; align-items: center; min-height: 42px; width: 100%; cursor: pointer } #cats input { width: 20px; height: 20px } #cats .sub { margin-top: 8px }
+
+/* ==== スマートフォン ==== */
+@media (max-width: 760px) {
+  h1 { font-size: 20px }
+  .go { padding-block: 11px }
+  .split { display: block !important } .split[data-detail=true] .idx, .split[data-detail=false] .det { display: none } .back { display: inline-block; padding: 6px 0; margin-bottom: 8px }
+  .stick { display: grid }
+  .tabs { overflow-x: auto } .tabs button { padding: 10px 11px; flex: 1; text-align: center }
+  .tools button { flex: 1; text-align: center } .look3 .login { padding: 24px }
+  .homes button { grid-template-columns: 1fr auto; gap: 4px 12px; padding: 14px 0; min-height: 0 } .homes .nm { grid-column: 1 / -1 } .homes img { grid-column: 1 / -1; grid-row: 1; width: 100%; height: 190px; margin: 0 0 8px } .sz { align-self: end; padding-bottom: 3px }
+  .shots { grid-template-columns: 1fr 1fr; gap: 20px 12px }
+  .tbl, .tbl tbody, .tbl tr { display: block } .tbl thead { display: none } .tbl tr { padding: 14px 0; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: 1fr auto auto; gap: 2px 14px } .tbl td { border: 0; padding: 0 } .tbl td:first-child, .tbl td.set { grid-column: 1 / -1 } .tbl .num span { display: inline; margin-right: 6px } .set .lnk { padding: 8px 0; margin-right: 17px }
+  .look3 .bar { height: 48px; padding: 0 16px; gap: 14px } .look3 .bar .lnk { white-space: nowrap; font-size: 14px }
+  .look3 .bar .tools { position: fixed; z-index: 6; inset: auto 0 0; height: 52px; margin: 0; background: #fff; border-top: 1px solid var(--line) } .look3 .bar .tools button { padding: 0 }
+  .look3 .scene { top: 48px; height: calc(100% - 48px) } .look3 .stick { left: 16px; bottom: 16px } .look3 .view:has(.side[data-open=false]) .stick { bottom: 120px } .look3 .view:has(.side[data-open=true]) .scene { height: calc(54% - 100px) } .look3 .scene img { object-position: 50% 62% }
+  .look3 .side { top: auto; bottom: 52px; left: 0; width: auto; height: 46% } .look3 .side[data-open=false] { bottom: 52px; height: auto; left: auto } .look3 .mp { display: none } .look3 .log { padding-top: 32px } .look3 .foot { padding: 8px 16px } .look3 .log { padding-inline: 16px } .my { padding: 0 16px } .look2 .idx > :is(h1, h2, .hd, .filter) { padding-inline: 16px } .wide { margin-inline: 16px; width: calc(100% - 32px); text-align: center } .look2 .idx .lines [aria-current] :is(small, .kind) { color: var(--sub) } .back { display: block } .big { font-size: 23px } .ov, .mine { grid-template-columns: 1fr; gap: 20px } .ov > .photos { order: -1 } .ov .go { width: 100%; text-align: center } .facts .w dd { font-size: 28px }
+  .mapbox { top: 45px; width: 210px } .mapbox[data-open=false] .fold { padding: 9px 14px } .mapbox .map { height: 180px }
+  .dock { padding: 0 0 6px } .dock .row { display: block } .dock .ask { padding: 10px 12px 0 } .dock .note { margin: 5px 12px 0 } .say { left: 0; right: 0; width: auto; bottom: 100%; padding: 12px 16px } .say .log { max-height: 26vh }
+  .look3 .only-sp { display: block; top: 48px; z-index: 4 }
+  .look3 .bar .eye, .look2 .dock .eye { position: fixed; z-index: 3; top: 48px; left: 0; margin: 0; display: grid; justify-items: start; gap: 0; background: #fff; font-size: 13px }
+  .view .eye button { padding: 9px 14px !important; min-height: 40px }
+  .hint { top: 60px }
+  .info { grid-template-columns: 1fr } .lead, .lead[data-photo=false] { grid-template-columns: 1fr; gap: 14px } .spec > div { grid-template-columns: 116px 1fr }
+  .photos:has(.add) button:not(.add) { width: 31%; height: 72px } .photos:has(.add) { flex-wrap: wrap }
+  .facts { grid-template-columns: repeat(3, auto); gap: 10px 20px } .edit section { display: block } .edit h3, .look2 .det .edit h3 { margin-bottom: 12px } .checks { grid-template-columns: 1fr 1fr } .checks label { min-height: 42px } .sta { grid-template-columns: 1fr 1fr } .sta .lnk { justify-self: start }
+  .save { bottom: 54px } .save .go { flex: 1; text-align: center }
+  .tbl tr { grid-template-columns: 1fr auto } .tbl td:first-child { grid-column: 1 } .tbl .ph { grid-column: 2; grid-row: 1; width: auto; padding: 0 } .tbl .ph img { width: 104px; height: 62px } .tbl .ph:empty { display: none } .tbl td.num { grid-row: 2 } .tbl td.num:nth-child(2) { grid-column: 1 } .tbl td.num:nth-child(3) { grid-column: 2 } .tbl td:nth-child(4) { grid-column: 1 / -1; grid-row: 3; padding: 6px 0 } .tbl td.num:nth-child(3) { text-align: right }
+  .view .eye .pop { position: static; width: 270px; border: 0; padding: 6px 14px 14px } .view[data-pen=true] :is(.side, .mapbox) { display: none } .look3 .view[data-pen=true] .scene { height: calc(100% - 100px) !important }
+  .hint { top: 12px; flex-wrap: wrap; gap: 6px 16px; width: 92% }
+  .hd .go { padding-inline: 16px }
+}
+
+/* ==== 案3 の上書き。案2 の形のヘッダー、薄い青の地に白い面、色の役目 ====
+   オレンジと青の上の文字は、白だと読みにくいので、濃い紺のままにする。選んだ所で文字を太くしない */
+.look3 :focus-visible { outline-color: var(--deep) } .look3 .lnk:hover { color: var(--deep) }
+.look3 .go { background: var(--act); color: var(--text) } .look3 .go:hover { filter: brightness(.93) } .look3 .sub { border-color: var(--deep); color: var(--deep) }
+.look3 h1 { font-size: 24px } .look3 dialog { border-radius: 14px } .look3 #toast { border-radius: var(--r) } .look3 .steps .done { color: var(--deep) }
+.look3 :is(.tabs, .floors, .steps, .tools) :is([aria-current], [aria-pressed=true]) { font-weight: inherit; border-bottom-color: var(--act) } .look3 :is(.tabs, .floors, .tools) :is([aria-current], [aria-pressed=true]), .look3 .eye > [aria-expanded=true] { background: var(--soft) } .look3 .eye > [aria-expanded=true] { font-weight: inherit }
+.look3 .top { display: flex; align-items: stretch; height: 60px; background: #fff; border-bottom: 3px solid var(--accent) } .look3 .top :focus-visible { outline-offset: -4px }
+.look3 .logo { background: var(--accent); font-weight: 700; font-size: 20px; padding: 0 28px; letter-spacing: .02em }
+.look3 .menu { display: flex; margin-left: 12px } .look3 .menu button { padding: 0 20px; font-weight: 600 } .look3 .menu .s { display: none } .look3 .menu button:hover { background: var(--soft) }
+.look3 .menu [aria-current] { background: var(--soft); box-shadow: inset 0 -5px var(--act) }
+.look3 .top + main { padding: 24px 32px 56px } .sheet { max-width: 1160px; margin: 0 auto; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 26px 32px 30px }
+.look3 .homes li:last-child, .look3 .tbl tr:last-child td, .look3 .docs > li:last-child { border-bottom: 0 } .look3 :is(.homes, .shots, .scan, .photos, .tbl) img { border-radius: var(--r) }
+/* 質問の履歴は、面を左右の2枚に分ける。左の一覧は線で区切らず、選んだ行を薄い青で塗る */
+.look3.s-chats .sheet { background: none; border: 0; padding: 0 } .look3 .split { grid-template-columns: 340px 1fr; gap: 16px; align-items: start } .look3 .split > section { background: #fff; border: 1px solid var(--line); border-radius: 14px }
+.look3 .idx { padding: 22px 12px 12px } .look3 .idx h1 { padding: 0 12px } .look3 .idx h2 { margin: 18px 12px 4px; font-size: 13px; font-weight: 400; color: var(--sub) } .look3 .idx .lines, .look3 .idx .lines > li { border: 0 } .look3 .idx .lines button { border-radius: 10px }
+.look3 .lines [aria-current], .look3 .lines [aria-current]:hover { background: var(--pick); box-shadow: none; font-weight: inherit } .look3 .lines [aria-current] small { color: var(--text) }
+.look3 .det { padding: 24px 32px 28px; max-width: none } .look3 .q { width: fit-content; max-width: 88%; margin-left: auto; background: var(--pick); padding: 8px 16px; border-radius: 16px 16px 4px 16px }
+.look3.s-new .sheet { max-width: 640px } .look3.s-login { --bg: #fff } .look3 .login .logo { display: inline-block; font-size: 26px; padding: 4px 22px; border-radius: var(--r) }
+/* 内見。右の面は、家の絵の上に浮かせる。入力欄は丸い帯 */
+.look3 .side { top: 68px; right: 12px; bottom: 12px; width: 348px; border: 0; border-radius: 14px; box-shadow: 0 6px 24px rgb(22 35 58 / .28) } .look3 .foot { padding: 12px 16px 14px }
+.look3 .ask { border: 1px solid var(--edge); border-radius: 999px; padding: 3px; background: #fff } .look3 .ask:has(input:focus-visible) { outline: 2px solid var(--deep); outline-offset: 2px }
+.look3 .ask input { border: 0; background: none; padding: 6px 8px 6px 14px; outline: 0 } .look3 .ask .go { border-radius: 999px; padding: 6px 18px } .look3 :is(.hint, .tag, .pop) { border-radius: var(--r) }
+@media (max-width: 760px) {
+  .look3 h1 { font-size: 20px } .look3 .top { height: 50px } .look3 .logo { padding: 0 18px }
+  .look3 .menu { position: fixed; z-index: 5; inset: auto 0 0; height: 56px; margin: 0; background: #fff; border-top: 1px solid var(--line) } .look3 .menu button { flex: 1; text-align: center; padding: 0 } .look3 .menu .l { display: none } .look3 .menu .s { display: inline } .look3 .menu [aria-current] { box-shadow: inset 0 4px var(--act) }
+  .look3 .top + main { padding: 10px 10px 76px } .sheet { padding: 16px 14px 20px } .look3 .idx { padding: 16px 6px 8px } .look3 .det { padding: 12px 16px 22px } .look3 .tbl tbody tr:last-child { border-bottom: 0 } .look3 .save { bottom: 56px }
+  .look3 .side { top: auto; right: 0; bottom: 52px; left: 0; width: auto; height: 46%; border-radius: 14px 14px 0 0 } .look3 .side[data-open=false] { right: 8px; bottom: 60px; left: auto; height: auto; border-radius: 999px } .look3 .foot { padding: 8px 12px }
+}
