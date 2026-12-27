@@ -63,7 +63,7 @@ const S={look:"1",dev:"pc",mode:"side",scr:"home",cut:50,old:false};
 const $=s=>document.querySelector(s),stage=$("#stage");
 $(".scr").innerHTML=Object.entries(SCR).map(([k,n])=>`<button data-v="${k}">${n}</button>`).join("");
 const size=()=>S.dev==="pc"?[1440,900]:[375,812];
-const old=()=>`<div class="old" tabindex="0" aria-label="元の画面"><img src="before/${S.scr}-${S.dev}.jpg" alt="元の「${SCR[S.scr]}」の画面"></div>`;
+const old=()=>`<div class="old" tabindex="0" aria-label="元の画面"><img src="../../current/${S.scr}-${S.dev}.jpg" alt="元の「${SCR[S.scr]}」の画面"></div>`;
 const neo=l=>`<div class="new"><iframe title="${NAME[l]}の${SCR[S.scr]}" data-look="${l}" src="app.html#${l}/${S.scr}"></iframe></div>`;
 const fig=(cap,sub,body)=>`<figure><figcaption>${cap}<small>${sub}</small></figcaption><div class="f">${body}</div></figure>`;
 function draw(){
@@ -93,7 +93,7 @@ addEventListener("keydown",e=>{if(S.mode==="one"&&e.key===" "&&!e.target.closest
 stage.addEventListener("pointerdown",e=>{const k=e.target.closest(".knob");if(!k)return;k.setPointerCapture(e.pointerId);k.onpointermove=m=>{const r=k.parentNode.getBoundingClientRect();S.cut=Math.max(0,Math.min(100,(m.clientX-r.left)/r.width*100));cut()};k.onpointerup=()=>k.onpointermove=null});
 // 案の中で画面を移ったら、元の画面と説明も合わせる
 addEventListener("message",e=>{const m=e.data;if(!m||!SCR[m.sumika]||m.sumika===S.scr)return;const from=[...stage.querySelectorAll("iframe")].find(f=>f.contentWindow===e.source);if(!from)return;S.scr=m.sumika;save();
- stage.querySelectorAll(".old img").forEach(i=>{i.src=`before/${S.scr}-${S.dev}.jpg`;i.alt=`元の「${SCR[S.scr]}」の画面`;i.parentNode.scrollTop=0});
+ stage.querySelectorAll(".old img").forEach(i=>{i.src=`../../current/${S.scr}-${S.dev}.jpg`;i.alt=`元の「${SCR[S.scr]}」の画面`;i.parentNode.scrollTop=0});
  stage.querySelectorAll("iframe").forEach(f=>{if(f!==from)f.contentWindow.location.replace(`app.html#${f.dataset.look}/${S.scr}`)});paint()});
 addEventListener("resize",fit);
 const h=location.hash.slice(1).split("-");if(NAME[h[0]]&&SCR[h[3]])[S.look,S.dev,S.mode,S.scr]=h;
