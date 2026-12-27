@@ -9,6 +9,7 @@
 | 案 | 内容 |
 | --- | --- |
 | [furusawa](proposals/furusawa/README.md) | AIっぽい見た目を直す2案。押して動かせる試作を、元の画面と見比べられる |
+| [hanabusa](proposals/hanabusa/README.md) | 説明を読まずに操作できることをねらった案。PC とスマホの試作を動かせる |
 
 ## 構成
 

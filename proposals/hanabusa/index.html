@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>はなぶさ案</title>
+<link rel="icon" href="data:,">
+<style>
+* { box-sizing: border-box; margin: 0; }
+body { font: 16px/1.7 "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", Meiryo, sans-serif; color: #17201c; max-width: 1400px; margin: 0 auto; padding: 32px 24px 80px; }
+h1 { font-size: 28px; } .lead { max-width: 46em; margin-top: 8px; } a { color: inherit; font-weight: 700; text-underline-offset: 4px; }
+nav b { flex: 0 0 100%; font-size: 14px; margin-top: 10px; } nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 0; } button { font: inherit; color: inherit; min-height: 46px; padding: 6px 16px; border: 1.5px solid #7d8a83; border-radius: 8px; background: #fff; cursor: pointer; } button[aria-pressed=true] { background: #ffd21f; font-weight: 700; } :focus-visible { outline: 3px solid #17201c; outline-offset: 2px; }
+.tools { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; margin: 24px 0 14px; } .tools label { display: inline-flex; align-items: center; gap: 8px; min-height: 46px; } .tools input { width: 22px; height: 22px; accent-color: #0a6647; }
+#points { width: 100%; border-collapse: collapse; margin-top: 20px; } #points th, #points td { text-align: left; vertical-align: top; padding: 10px 24px 10px 0; border-bottom: 1px solid #c9d1cc; width: 50%; } #points th { color: #505c56; font-weight: 400; font-size: 14px; }
+.stages { display: flex; gap: 24px; align-items: flex-start; } figure { flex: 1; min-width: 0; } figcaption { font-size: 14px; color: #505c56; margin-bottom: 4px; }
+.box { position: relative; overflow: hidden; border: 1px solid #7d8a83; border-radius: 8px; margin: 0; } .box iframe { border: 0; display: block; transform-origin: 0 0; } .old { overflow-y: auto; } .old img { display: block; width: 100%; } .phone figure { flex: none; } [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<h1>はなぶさ案</h1>
+<p class="lead">はじめて使う人が、説明を読まずに操作できることだけを考えた案です。見た目から決めず、今の画面で手が止まる所を 1 つずつ直しました。下の画面は、本当に押したり書いたりできます。</p>
+<nav id="screens" aria-label="画面を選ぶ"></nav>
+<table id="points"><thead><tr><th scope="col">今の画面で、手が止まる所</th><th scope="col">この案での直し方</th></tr></thead><tbody></tbody></table>
+<div class="tools"><button data-size="pc">PC</button><button data-size="sp">スマホ</button><label><input type="checkbox" id="both">今の画面と並べる</label><a id="full" href="app.html" target="_blank">この画面だけを大きく開く</a></div>
+<div class="stages" id="stages">
+  <figure id="oldside" hidden><figcaption>今の画面（画像）</figcaption><div class="box old"><img id="old" alt=""></div></figure>
+  <figure><figcaption>はなぶさ案（操作できます）</figcaption><div class="box" id="new"><iframe id="app" src="app.html" title="はなぶさ案の試作"></iframe></div></figure>
+</div>
+<script>
+// who：だれが使う画面か。old：並べて見せる、今の画面の画像
+const SCREENS = [
+  { who: "家をさがす人", key: "home", name: "さがす", hash: "home", old: "home", points: [
+    ["検索が「準備中」で使えない。物件は上から順に見るしかない", "言葉と条件ですぐ絞れて、件数もその場で変わる。並べ替えもできる"],
+    ["家賃と管理費が別で、毎月いくらかは自分で足し算する", "管理費を足した「毎月」の額を大きく出し、内訳を下に書く"],
+    ["スマホでは、上のメニューだけで画面の 3 分の 1 が埋まる", "メニューを下に移し、親指が届くようにした。最初の画面で物件が 2 件見える"]] },
+  { key: "compare", name: "比べる", hash: "compare/1-4", old: "", points: [["2 つの物件を比べるには、詳細を行ったり来たりする", "3 件まで横に並べる。「違う所だけ見る」で、同じ行を隠せる"]] },
+  { key: "detail", name: "物件の詳細", hash: "detail/1", old: "detail", points: [
+    ["お金や設備がタブの中に分かれていて、開くまで見えない", "タブをやめて 1 枚に並べた"],
+    ["「敷金 2か月」だけでは、いくら用意すればよいか分からない", "入るときの目安を、円で出す"]] },
+  { key: "view", name: "家の中を見る", hash: "view/1", old: "view", points: [
+    ["物について聞くまでに、ペンを選ぶ、囲む、送り先を選ぶ、打つ、の 4 手かかる", "物を押すだけで、大きさと、よくある質問が出る"],
+    ["ペンが「AI に聞く」用と「メモ」用に分かれ、書く前に選ばされる", "ペンは 1 本。書いたあとで「聞く」か「メモに残す」を選ぶ"],
+    ["スマホでは、会話が画面の半分を隠し、操作は指の届かない上にある", "操作はいつも下の同じ場所。答えは小さく出て、すぐ閉じられる"]] },
+  { key: "records", name: "聞いたこと・メモ", hash: "records", old: "chats", points: [["会話とメモが別の画面にあり、どちらに残したか思い出す必要がある", "1 つの画面にまとめ、家ごとに並べる。書いた場所へ、そのまま戻れる"]] },
+  { who: "管理する人", key: "manage", name: "物件の管理", hash: "manage", old: "manage", points: [
+    ["何が足りない物件なのか、開くまで分からない", "「まだ無いもの」を一覧に出し、多い物件を上に並べる"],
+    ["公開を切り替えたあと、間違いに気づきにくい", "切り替えるとお知らせが出て、その場で「元に戻す」が押せる"]] },
+  { key: "property", name: "1 件の管理", hash: "property/5", old: "edit", points: [
+    ["1 か所直すだけでも、長い入力画面を開いて、下まで送る", "見ている所の「直す」を押すと、そこだけが入力に変わる"],
+    ["部屋、間取り図、資料が、何のためにあるか分からない", "入れるとどう役に立つかを、1 行ずつ書いた"]] },
+  { key: "photos", name: "写真", hash: "photos/1", old: "", points: [
+    ["写真を消すと元に戻せないので、消す前に確認で止められる", "すぐ消えて、まちがえたら「元に戻す」で戻せる"],
+    ["大きく見るとき、スマホでは「前」「次」「閉じる」が画面の左右と上に散らばる", "3 つとも、親指の届く下にまとめた。横に払っても切り替わる"]] },
+  { key: "rooms", name: "部屋の名前", hash: "rooms/3", old: "", points: [
+    ["部屋の角を 1 つずつ順に押し、最初の角をもう一度押して閉じる", "ななめに引っぱるだけで囲める。名前は、よく使うものから 1 回押すだけで付く"],
+    ["「部屋を囲む」と「選んで直す」を、切り替えて使い分ける", "切り替えをなくした。何も無い所は囲む、部屋は選ぶ、丸は動かす"]] },
+  { key: "plans", name: "間取り図", hash: "plans/1", old: "", points: [
+    ["家の図と間取り図の両方で、同じ角を 2 か所ずつ押して合わせる", "間取り図をすかして重ね、図を引っぱって動かし、角を引っぱって大きさと向きを合わせる"]] },
+  { key: "docs", name: "資料", hash: "docs/1", old: "docs", points: [
+    ["ファイルだけを足すときも、別の画面でタイトルを書かないと保存できない", "ファイルを選ぶだけで足せる。名前はファイルの名前から付き、あとで直せる"],
+    ["直しかけで離れようとすると、確認で止められる", "止めずに移れて、「続きを直す」を押すと書いたところへ戻れる"]] },
+  { key: "security", name: "防犯", hash: "security/1", old: "", points: [
+    ["「重さ 高・中・低」という見出しでは、どれから手を付けるかが伝わりにくい", "「先に手を打ちたい所」「確かめておきたい所」に分け、家の中のその場所をすぐ見られる"]] },
+  { key: "new", name: "登録", hash: "new", old: "new", points: [
+    ["4 つの段階に分かれ、何が必ず要るのか分からない", "1 枚にして、要る物だけを聞く。残りは、あとで足せる"],
+    ["書きかけで離れると、入れたものは消える", "書きかけは自動で残る。誤りは、その欄のすぐ下に出る"]] },
+  { who: "はじめに使う画面", key: "login", name: "ログイン", hash: "login", old: "login", points: [["ここだけ暗い画面で、別のサービスに見える。打ったパスワードも確かめられない", "ほかと同じ見た目にし、「パスワードを表示する」を付けた"]] },
+  { key: "signup", name: "アカウントを作る", hash: "signup", old: "", points: [["パスワードの決まりに合っているかは、送ってみるまで分からない", "打っている間に、満たした決まりに印が付く"]] },
+  { key: "reset", name: "パスワードを忘れた", hash: "reset", old: "", points: [["ログインと同じ、暗い画面になっている", "ほかの画面と同じ見た目にし、数字と新しいパスワードを 1 枚で入れられるようにした"]] },
+];
+const $ = (id) => document.getElementById(id), frame = $("app");
+let now = SCREENS[0], size = innerWidth < 760 ? "sp" : "pc";
+$("screens").innerHTML = SCREENS.map(({ who, key, name }) => `${who ? `<b>${who}</b>` : ""}<button data-key="${key}">${name}</button>`).join("");
+function draw() {
+  for (const one of document.querySelectorAll("[data-key]")) one.setAttribute("aria-pressed", one.dataset.key === now.key);
+  for (const one of document.querySelectorAll("[data-size]")) one.setAttribute("aria-pressed", one.dataset.size === size);
+  document.querySelector("#points tbody").innerHTML = now.points.map(([before, after]) => `<tr><td>${before}</td><td>${after}</td></tr>`).join("");
+  $("both").disabled = !now.old; $("oldside").hidden = !($("both").checked && now.old);
+  if (now.old) { $("old").src = `../../current/${now.old}-${size}.jpg`; $("old").alt = `今の「${now.name}」の画面`; }
+  $("full").href = `app.html#${now.hash}`;
+  $("stages").className = size === "sp" ? "stages phone" : "stages";
+  // PC は幅 1280 の画面を、入る大きさに縮めて見せる。スマホは、せまい画面のときだけ縮める
+  const [w, h] = size === "sp" ? [375, 760] : [1280, 800], box = $("new");
+  for (const one of document.querySelectorAll(".box")) one.style.width = "";
+  const room = size === "sp" ? Math.min(375, document.body.clientWidth - 48) : box.clientWidth, scale = room / w;
+  Object.assign(frame.style, { width: `${w}px`, height: `${h}px`, transform: `scale(${scale})` });
+  for (const one of document.querySelectorAll(".box")) { one.style.height = `${h * scale}px`; if (size === "sp") one.style.width = `${room}px`; }
+}
+document.addEventListener("click", ({ target }) => {
+  const { key, size: wanted } = target.dataset;
+  if (key) { now = SCREENS.find((one) => one.key === key); frame.src = `app.html#${now.hash}`; draw(); }
+  if (wanted) { size = wanted; draw(); }
+});
+$("both").addEventListener("change", draw);
+addEventListener("resize", draw);
+// 試作の中で画面を移ったら、上の説明も合わせる
+addEventListener("message", ({ source, data }) => {
+  const next = source === frame.contentWindow && SCREENS.find((one) => one.key === data?.hanabusa);
+  if (next && next !== now) { now = next; draw(); }
+});
+draw();
+</script>
+</body>
+</html>
