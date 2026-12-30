@@ -1,0 +1,108 @@
+diff --git a/frontend/src/house-viewer/MouseReleaseGuide.tsx b/frontend/src/house-viewer/MouseReleaseGuide.tsx
+new file mode 100644
+index 0000000..7cfc7bd
+--- /dev/null
++++ b/frontend/src/house-viewer/MouseReleaseGuide.tsx
+@@ -0,0 +1,32 @@
++import { useSyncExternalStore } from "react";
++
++interface MouseReleaseGuideProps {
++  /** 押すとマウスを捕まえる、家の画面 */
++  element: HTMLElement;
++}
++
++/**
++ * マウスを捕まえていてカーソルが見えない間、出し方を知らせる。
++ * ツールバーの上に出す。マウスの無いスマートフォンやタブレットでは出さない。
++ */
++export function MouseReleaseGuide({ element }: MouseReleaseGuideProps) {
++  const isCaptured = useSyncExternalStore(
++    listenToCapture,
++    () => document.pointerLockElement === element,
++  );
++
++  if (!isCaptured) return null;
++  return (
++    <p className="pointer-events-none absolute inset-x-0 bottom-24 mx-auto hidden w-max rounded-full bg-panel px-4 text-sm leading-10 shadow-md motion-safe:animate-emerge pointer-fine:block">
++      <kbd className="mr-1 rounded border border-foreground/30 px-1.5 py-0.5 font-sans">
++        Esc
++      </kbd>
++      キーを押すと、カーソルが出ます
++    </p>
++  );
++}
++
++function listenToCapture(onChange: () => void): () => void {
++  document.addEventListener("pointerlockchange", onChange);
++  return () => document.removeEventListener("pointerlockchange", onChange);
++}
+diff --git a/frontend/src/house-viewer/WalkControls.tsx b/frontend/src/house-viewer/WalkControls.tsx
+index cf274f0..1e44b37 100644
+--- a/frontend/src/house-viewer/WalkControls.tsx
++++ b/frontend/src/house-viewer/WalkControls.tsx
+@@ -4,6 +4,7 @@ import { Walker } from "../ground/walker";
+ import type { Destination } from "./destination";
+ import { listenToDrag } from "./drag";
+ import { lookByDrag } from "./drag-look";
++import { MouseReleaseGuide } from "./MouseReleaseGuide";
+ import { canCaptureMouse, listenToMouseLook } from "./mouse-look";
+ import type { SplatScene } from "./splat-scene";
+ import {
+@@ -125,6 +126,7 @@ export function WalkControls({
+           }}
+         />
+       </div>
++      <MouseReleaseGuide element={scene.canvas} />
+     </div>
+   );
+ }
+diff --git a/frontend/tests/house-viewer/MouseReleaseGuide.test.tsx b/frontend/tests/house-viewer/MouseReleaseGuide.test.tsx
+new file mode 100644
+index 0000000..0333176
+--- /dev/null
++++ b/frontend/tests/house-viewer/MouseReleaseGuide.test.tsx
+@@ -0,0 +1,44 @@
++// @vitest-environment jsdom
++import { act, cleanup, render, screen } from "@testing-library/react";
++import { afterEach, beforeEach, expect, test } from "vitest";
++import { MouseReleaseGuide } from "../../src/house-viewer/MouseReleaseGuide";
++
++let house: HTMLElement;
++
++// jsdom は、マウスを捕まえられない
++function setLocked(element: Element | null) {
++  Object.defineProperty(document, "pointerLockElement", {
++    configurable: true,
++    value: element,
++  });
++  act(() => {
++    document.dispatchEvent(new Event("pointerlockchange"));
++  });
++}
++
++beforeEach(() => {
++  house = document.createElement("canvas");
++  render(<MouseReleaseGuide element={house} />);
++});
++
++afterEach(() => {
++  cleanup();
++  Reflect.deleteProperty(document, "pointerLockElement");
++});
++
++const findGuide = () => screen.queryByText(/カーソルが出ます/);
++
++test("マウスを捕まえている間だけ、カーソルの出し方を知らせる", () => {
++  expect(findGuide()).toBeNull();
++
++  setLocked(house);
++  expect(findGuide()?.textContent).toBe("Escキーを押すと、カーソルが出ます");
++
++  setLocked(null);
++  expect(findGuide()).toBeNull();
++});
++
++test("家のほかの物がマウスを捕まえても、出さない", () => {
++  setLocked(document.createElement("div"));
++  expect(findGuide()).toBeNull();
++});

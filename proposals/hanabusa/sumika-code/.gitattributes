@@ -1,0 +1,2 @@
+# 改行が変わると、git apply で入らなくなる
+*.patch -text
