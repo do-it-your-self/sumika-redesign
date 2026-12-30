@@ -1,103 +1,28 @@
 diff --git a/frontend/src/overhead-map/draw-floors.ts b/frontend/src/overhead-map/draw-floors.ts
-index 786520c..dc6af55 100644
+index 786520c..1b35748 100644
 --- a/frontend/src/overhead-map/draw-floors.ts
 +++ b/frontend/src/overhead-map/draw-floors.ts
-@@ -1,5 +1,5 @@
+@@ -1,5 +1,4 @@
  import { type PackedSplats, unpackSplat } from "@sparkjsdev/spark";
 -import type { Color, Vector3 } from "three";
-+import { countLevels, findWalls, markLevel, readSpread } from "./find-walls";
  
  /** 1 m を何画素で描くか */
  const PIXELS_PER_METER = 30;
-@@ -12,6 +12,8 @@ const MIN_OPACITY = 0.3;
- const CROWDED_SHARE = 0.1;
- /** 図の端と、家の間に空ける長さ（メートル） */
- const MARGIN = 0.5;
-+/** 太くする壁の色。赤、緑、青、濃さ */
-+const WALL_COLOR = [28, 27, 26, 255];
- /** 続けて読む粒の数。多いほど、その間、画面が止まる */
- const SPLATS_AT_ONCE = 50_000;
- 
-@@ -34,24 +36,50 @@ export interface FloorPicture {
-   pixels: Uint8ClampedArray<ArrayBuffer>;
- }
- 
-+interface DrawOptions {
-+  /** 壁を、太い黒の線にする。小さく出す図で、部屋の形を分かりやすくする */
-+  hasThickWalls?: boolean;
-+}
-+
- /** 床の高さ（家の座標の y）ごとに、その階を真上から見た図を描く。どの図も、同じ範囲を同じ大きさで描く。 */
- export async function drawFloors(
-   splats: PackedSplats,
-   floorHeights: number[],
-+  { hasThickWalls = false }: DrawOptions = {},
- ): Promise<FloorPicture[]> {
-   const area = await findArea(splats, floorHeights);
-   if (!area) return [];
-+  const { left, top } = area;
-   const columns = Math.ceil(area.width * PIXELS_PER_METER);
-   const rows = Math.ceil(area.height * PIXELS_PER_METER);
+@@ -46,7 +45,7 @@ export async function drawFloors(
    // 画素ごとの、赤、緑、青の合計と、粒の数
    const sums = floorHeights.map(() => new Float32Array(columns * rows * 4));
-+  const grid = { columns, rows, pixelsPerMeter: PIXELS_PER_METER };
-+  const levels = floorHeights.map(() => countLevels(grid));
  
 -  await readSplats(splats, (center, opacity, color) => {
--    if (opacity < MIN_OPACITY) return;
--    const column = Math.floor((center.x - area.left) * PIXELS_PER_METER);
--    const row = Math.floor((center.z - area.top) * PIXELS_PER_METER);
-+  /** 真上から見て、その点が入る画素の番号。図の外なら undefined */
-+  function findPixel({ x, z }: { x: number; z: number }): number | undefined {
-+    const column = Math.floor((x - left) * PIXELS_PER_METER);
-+    const row = Math.floor((z - top) * PIXELS_PER_METER);
-     if (column < 0 || column >= columns || row < 0 || row >= rows) return;
--    const at = (row * columns + column) * 4;
-+    return row * columns + column;
-+  }
-+
-+  await readSplats(splats, (splat) => {
-+    const { center, opacity, color } = splat;
-+    if (opacity < MIN_OPACITY) return;
-+    if (hasThickWalls) {
-+      readSpread(splat, 1 / PIXELS_PER_METER, (point) => {
-+        const pixel = findPixel(point);
-+        if (pixel === undefined) return;
-+        floorHeights.forEach((floorHeight, floor) => {
-+          markLevel(levels[floor], pixel, point.y - floorHeight);
-+        });
-+      });
-+    }
-+    const pixel = findPixel(center);
-+    if (pixel === undefined) return;
-+    const at = pixel * 4;
-     floorHeights.forEach((floorHeight, floor) => {
-       if (!isInFloor(center.y, floorHeight)) return;
-       const sum = sums[floor];
-@@ -62,27 +90,28 @@ export async function drawFloors(
-     });
-   });
- 
--  return floorHeights.map((floorHeight, floor) => ({
--    floorHeight,
--    area,
--    columns,
--    rows,
--    pixels: paint(sums[floor]),
--  }));
-+  return floorHeights.map((floorHeight, floor) => {
-+    const pixels = paint(sums[floor]);
-+    if (hasThickWalls) {
-+      findWalls(levels[floor], grid).forEach((isWall, pixel) => {
-+        if (isWall) pixels.set(WALL_COLOR, pixel * 4);
-+      });
-+    }
-+    return { floorHeight, area, columns, rows, pixels };
-+  });
++  await readSplats(splats, ({ center, opacity, color }) => {
+     if (opacity < MIN_OPACITY) return;
+     const column = Math.floor((center.x - area.left) * PIXELS_PER_METER);
+     const row = Math.floor((center.z - area.top) * PIXELS_PER_METER);
+@@ -72,17 +71,16 @@ export async function drawFloors(
  }
  
  /** すべての粒を読む。間に、画面を動かす時間を空ける。 */
- async function readSplats(
+-async function readSplats(
++export async function readSplats(
    { packedArray, numSplats, splatEncoding }: PackedSplats,
 -  read: (center: Vector3, opacity: number, color: Color) => void,
 +  read: (splat: ReturnType<typeof unpackSplat>) => void,
@@ -113,7 +38,7 @@ index 786520c..dc6af55 100644
    }
  }
  
-@@ -96,7 +125,7 @@ async function findArea(
+@@ -96,7 +94,7 @@ async function findArea(
    floorHeights: number[],
  ): Promise<MapArea | null> {
    const blocks = new Map<string, { x: number; z: number; count: number }>();
@@ -124,219 +49,631 @@ index 786520c..dc6af55 100644
      const x = Math.floor(center.x);
 diff --git a/frontend/src/overhead-map/find-walls.ts b/frontend/src/overhead-map/find-walls.ts
 new file mode 100644
-index 0000000..31a643d
+index 0000000..79d3e97
 --- /dev/null
 +++ b/frontend/src/overhead-map/find-walls.ts
-@@ -0,0 +1,139 @@
-+import { type Quaternion, Vector3 } from "three";
+@@ -0,0 +1,273 @@
++import type { PackedSplats } from "@sparkjsdev/spark";
++import type { MapArea } from "./draw-floors";
++import { distanceBetween, type FloorPoint } from "./floor-outline";
++import { collectWallFaces, type WallFaces } from "./wall-faces";
 +
-+/** 床から数えて、この高さの間に、縦に続いている所を壁とみなす（メートル） */
-+const LOWEST = 0.25;
-+const HIGHEST = 2.15;
-+/** 縦に分ける数と、そのうち壁とみなすのに要る数。家具は、上の段に届かない */
-+const LEVELS = 8;
++/** 壁を探すマスの大きさ（メートル） */
++const CELL = 1 / 30;
++/** 床からこの高さより上を、この幅の段に分けて、面のある段を数える（メートル） */
++const LOWEST = 0.1;
++const LEVEL_HEIGHT = 0.2;
++const LEVELS = 12;
++/** 壁とみなすのに要る段の数。天井がななめの部屋の低い壁も入るように、天井までは求めない */
 +const WALL_LEVELS = 6;
-+/** これより大きい粒は、もやとみなして数えない（メートル） */
-+const MAX_SIZE = 0.4;
-+/** 壁とみなす長さの下限（メートル）。柱や、物の重なりを壁にしない */
-+const SHORTEST = 0.6;
++/** 壁の面が、これだけ前後にずれていても、同じ壁として数える（マス） */
++const DEPTH = 2;
++/** 壁の途中の、面が見つからない所。1 か所の長さ（メートル）と、面がある所の割合 */
++const LONGEST_GAP = 0.5;
++const FILLED_SHARE = 0.6;
++/** これより短い壁は出さない（メートル） */
++const SHORTEST = 1;
++/** 見つけた壁の近くにある、同じ向きの面は、同じ壁の裏や、壁ぎわの棚とみなす（メートル） */
++const SAME_WALL = 0.5;
++/** 家の壁からこれより離れた壁は、塀とみなす（メートル） */
++const APART = 1;
 +
-+export interface Grid {
-+  columns: number;
-+  rows: number;
-+  pixelsPerMeter: number;
++/** 上から見た壁の、端から端まで。 */
++export interface Wall {
++  from: FloorPoint;
++  to: FloorPoint;
 +}
-+
-+interface Splat {
-+  center: Vector3;
-+  scales: Vector3;
-+  quaternion: Quaternion;
-+}
-+
-+/** その高さに粒がある段を、1 マスにつき 1 つの数の、ビットで持つ。 */
-+export function countLevels({ columns, rows }: Grid): Uint8Array {
-+  return new Uint8Array(columns * rows);
-+}
-+
-+/** 粒のある段に、印を付ける。height は、床からの高さ（メートル）。 */
-+export function markLevel(levels: Uint8Array, at: number, height: number) {
-+  if (height < LOWEST || height >= HIGHEST) return;
-+  const level = Math.floor(((height - LOWEST) / (HIGHEST - LOWEST)) * LEVELS);
-+  levels[at] |= 1 << level;
-+}
-+
-+const point = new Vector3();
 +
 +/**
-+ * 粒の広がりの中の点を、step（メートル）より細かく読む。
-+ * 模様の無い壁は、大きな粒が少しだけあるので、中心だけを数えると抜ける。
++ * 床の高さごとに、その階の壁を探す。
++ * 家の壁は、直角に交わる 2 つの向きのどちらかに、真っすぐ続くものとして探す。
 + */
-+export function readSpread(
-+  { center, scales, quaternion }: Splat,
-+  step: number,
-+  read: (point: Vector3) => void,
-+) {
-+  const sizes = scales.toArray();
-+  if (Math.max(...sizes) > MAX_SIZE) return;
-+  const thinnest = sizes.indexOf(Math.min(...sizes));
-+  // いちばん薄い向きには、広げない
-+  const steps = sizes.map((size, axis) => {
-+    if (axis === thinnest) return 0;
-+    return Math.floor(size / step);
-+  });
-+  const [alongX, alongY, alongZ] = steps;
-+  for (let x = -alongX; x <= alongX; x += 1) {
-+    for (let y = -alongY; y <= alongY; y += 1) {
-+      for (let z = -alongZ; z <= alongZ; z += 1) {
-+        point.set(x, y, z).multiplyScalar(step);
-+        point.applyQuaternion(quaternion).add(center);
-+        read(point);
-+      }
++export async function findWalls(
++  splats: PackedSplats,
++  floorHeights: number[],
++  area: MapArea,
++): Promise<Wall[][]> {
++  const faces = await collectWallFaces(splats, area);
++  const angle = await findAngle(faces, floorHeights, area);
++  const floors: Wall[][] = [];
++  for (const floorHeight of floorHeights) {
++    const walls: Wall[] = [];
++    for (const direction of [angle, angle + Math.PI / 2]) {
++      walls.push(
++        ...(await findParallelWalls(faces, floorHeight, area, direction)),
++      );
 +    }
++    floors.push(dropFences(walls));
 +  }
++  return floors;
 +}
 +
-+/** 縦に続いている所を、つなげて少し太くした壁。壁のマスは 1、ほかは 0。 */
-+export function findWalls(levels: Uint8Array, grid: Grid): Uint8Array {
-+  const upright = levels.map((level) =>
-+    Number(countBits(level) >= WALL_LEVELS),
-+  );
-+  // 広げてから少し戻すと、細かい切れ目がふさがり、ひと回り太い壁になる
-+  const thick = spread(upright, 2, 1, grid);
-+  return dropShort(spread(thick, 1, 0, grid), grid);
++/** 床からの高さの段を、ビットで表す。壁を探す高さの外なら 0。 */
++function levelAt(height: number): number {
++  const level = Math.floor((height - LOWEST) / LEVEL_HEIGHT);
++  if (level < 0 || level >= LEVELS) return 0;
++  return 1 << level;
 +}
 +
-+function countBits(bits: number): number {
++function countLevels(bits: number): number {
 +  let count = 0;
 +  for (let rest = bits; rest > 0; rest >>= 1) count += rest & 1;
 +  return count;
 +}
 +
-+/** value のマスを、まわりの reach マスまで広げる。 */
-+function spread(
-+  cells: Uint8Array,
-+  reach: number,
-+  value: number,
-+  { columns, rows }: Grid,
-+): Uint8Array {
-+  const wide = cells.slice();
-+  cells.forEach((cell, at) => {
-+    if (cell !== value) return;
-+    const column = at % columns;
-+    const row = Math.floor(at / columns);
-+    const right = Math.min(columns, column + reach + 1);
-+    const bottom = Math.min(rows, row + reach + 1);
-+    for (let y = Math.max(0, row - reach); y < bottom; y += 1) {
-+      const start = y * columns;
-+      wide.fill(value, start + Math.max(0, column - reach), start + right);
++/** 向きを測るときの、マスの大きさ（メートル）と、角度の刻み（度） */
++const ANGLE_CELL = 0.05;
++const ANGLE_STEP = 0.5;
++
++/** 壁の続く向き（ラジアン）。この向きから見ると、壁のマスが、いちばん少ない列に重なる。 */
++async function findAngle(
++  faces: WallFaces,
++  floorHeights: number[],
++  { left, top, width, height }: MapArea,
++): Promise<number> {
++  const columns = Math.ceil(width / ANGLE_CELL);
++  const rows = Math.ceil(height / ANGLE_CELL);
++  const uprights: FloorPoint[] = [];
++  for (const floorHeight of floorHeights) {
++    const levels = new Uint16Array(columns * rows);
++    await faces.readFaces((face) => {
++      faces.readPoints(face, ANGLE_CELL, (x, y, z) => {
++        const column = Math.floor((x - left) / ANGLE_CELL);
++        const row = Math.floor((z - top) / ANGLE_CELL);
++        if (column < 0 || column >= columns || row < 0 || row >= rows) return;
++        levels[row * columns + column] |= levelAt(y - floorHeight);
++      });
++    });
++    levels.forEach((bits, at) => {
++      if (countLevels(bits) < WALL_LEVELS) return;
++      uprights.push([at % columns, Math.floor(at / columns)]);
++    });
++  }
++
++  let best = 0;
++  let sharpest = -1;
++  for (let degrees = 0; degrees < 90; degrees += ANGLE_STEP) {
++    const angle = (degrees * Math.PI) / 180;
++    const sharpness =
++      countOverlaps(uprights, angle) +
++      countOverlaps(uprights, angle + Math.PI / 2);
++    if (sharpness > sharpest) {
++      best = angle;
++      sharpest = sharpness;
 +    }
-+  });
-+  return wide;
++  }
++  return best;
 +}
 +
-+/** つながった長さが SHORTEST に足りない壁を除く。 */
-+function dropShort(cells: Uint8Array, grid: Grid): Uint8Array {
-+  const { columns, rows, pixelsPerMeter } = grid;
-+  const rest = cells.slice();
-+  const walls = new Uint8Array(cells.length);
-+  for (let start = 0; start < rest.length; start += 1) {
-+    if (rest[start] === 0) continue;
-+    rest[start] = 0;
-+    const joined = [start];
-+    let [left, right, top, bottom] = [columns, 0, rows, 0];
-+    // 見つけたマスを足しながら、足したマスのとなりも見ていく
-+    for (const at of joined) {
-+      const column = at % columns;
-+      const row = Math.floor(at / columns);
-+      left = Math.min(left, column);
-+      right = Math.max(right, column);
-+      top = Math.min(top, row);
-+      bottom = Math.max(bottom, row);
-+      const nexts = [at - columns, at + columns];
-+      if (column > 0) nexts.push(at - 1);
-+      if (column < columns - 1) nexts.push(at + 1);
-+      for (const next of nexts) {
-+        if (!rest[next]) continue;
-+        rest[next] = 0;
-+        joined.push(next);
++function countOverlaps(points: FloorPoint[], angle: number): number {
++  const lines = new Map<number, number>();
++  for (const [x, z] of points) {
++    const line = Math.floor(z * Math.cos(angle) - x * Math.sin(angle));
++    lines.set(line, (lines.get(line) ?? 0) + 1);
++  }
++  let overlaps = 0;
++  for (const count of lines.values()) overlaps += count ** 2;
++  return overlaps;
++}
++
++/** 面の向きが、壁に直角な向きから、これだけずれていてもよい（余弦） */
++const MIN_ALIGNMENT = 0.87;
++
++/** direction の向きに続く壁を、はっきりしたものから順に探す。 */
++async function findParallelWalls(
++  faces: WallFaces,
++  floorHeight: number,
++  { left, top, width, height }: MapArea,
++  direction: number,
++): Promise<Wall[]> {
++  const [cos, sin] = [Math.cos(direction), Math.sin(direction)];
++  const [middleX, middleZ] = [left + width / 2, top + height / 2];
++  // 図をどの向きに回しても、はみ出さない大きさ
++  const radius = Math.hypot(width, height) / 2;
++  const size = Math.ceil((radius * 2) / CELL);
++
++  // 行が壁の前後、列が壁に沿った向き
++  const levels = new Uint16Array(size * size);
++  await faces.readFaces((face) => {
++    const [facingX, facingZ] = faces.facing(face);
++    if (Math.abs(facingZ * cos - facingX * sin) < MIN_ALIGNMENT) return;
++    faces.readPoints(face, CELL, (x, y, z) => {
++      const [fromX, fromZ] = [x - middleX, z - middleZ];
++      const column = Math.floor((fromX * cos + fromZ * sin + radius) / CELL);
++      const row = Math.floor((fromZ * cos - fromX * sin + radius) / CELL);
++      if (column < 0 || column >= size || row < 0 || row >= size) return;
++      levels[row * size + column] |= levelAt(y - floorHeight);
++    });
++  });
++
++  const rows = Array.from({ length: size }, (_, row) =>
++    Uint8Array.from({ length: size }, (_, column) => {
++      let bits = 0;
++      const last = Math.min(size - 1, row + DEPTH);
++      for (let near = Math.max(0, row - DEPTH); near <= last; near += 1) {
++        bits |= levels[near * size + column];
++      }
++      return countLevels(bits);
++    }),
++  );
++
++  function place(column: number, row: number): FloorPoint {
++    const along = column * CELL - radius;
++    const across = (row + 0.5) * CELL - radius;
++    return [
++      middleX + along * cos - across * sin,
++      middleZ + along * sin + across * cos,
++    ];
++  }
++
++  const walls: Wall[] = [];
++  const runs = rows.map(findRun);
++  while (true) {
++    let row = -1;
++    runs.forEach((run, at) => {
++      if (run && run.score > (runs[row]?.score ?? 0)) row = at;
++    });
++    const run = runs[row];
++    if (!run) return walls;
++    walls.push({ from: place(run.start, row), to: place(run.end, row) });
++
++    const reach = Math.round(SAME_WALL / CELL);
++    const last = Math.min(size - 1, row + reach);
++    for (let near = Math.max(0, row - reach); near <= last; near += 1) {
++      rows[near].fill(0, run.start, run.end);
++      runs[near] = findRun(rows[near]);
++    }
++  }
++}
++
++interface Run {
++  start: number;
++  /** 終わりの次の列 */
++  end: number;
++  /** 長く、天井の近くまで続くほど大きい */
++  score: number;
++}
++
++/** 1 行の中で、いちばんはっきりした、壁の続く所。 */
++function findRun(row: Uint8Array): Run | undefined {
++  let best: Run | undefined;
++  let run: Run | undefined;
++  let filled = 0;
++
++  function finish() {
++    if (!run) return;
++    const length = run.end - run.start;
++    const isWall = length * CELL >= SHORTEST && filled >= length * FILLED_SHARE;
++    if (isWall && run.score > (best?.score ?? 0)) best = run;
++    run = undefined;
++    filled = 0;
++  }
++
++  row.forEach((count, column) => {
++    if (count < WALL_LEVELS) return;
++    if (run && (column - run.end) * CELL > LONGEST_GAP) finish();
++    run ??= { start: column, end: column, score: 0 };
++    run.end = column + 1;
++    run.score += count - WALL_LEVELS + 1;
++    filled += 1;
++  });
++  finish();
++  return best;
++}
++
++/** 近い壁どうしをまとめ、いちばん長いまとまりを、家の壁として残す。 */
++function dropFences(walls: Wall[]): Wall[] {
++  const rest = new Set(walls);
++  let house: Wall[] = [];
++  for (const first of walls) {
++    if (!rest.delete(first)) continue;
++    const group = [first];
++    // 足した壁に近い壁も、続けて足していく
++    for (const wall of group) {
++      for (const other of rest) {
++        if (!isNear(wall, other)) continue;
++        rest.delete(other);
++        group.push(other);
 +      }
 +    }
-+    const length = Math.hypot(right - left + 1, bottom - top + 1);
-+    if (length < SHORTEST * pixelsPerMeter) continue;
-+    for (const at of joined) walls[at] = 1;
++    if (totalLength(group) > totalLength(house)) house = group;
 +  }
-+  return walls;
++  return house;
 +}
++
++function totalLength(walls: Wall[]): number {
++  return walls.reduce(
++    (sum, { from, to }) => sum + distanceBetween(from, to),
++    0,
++  );
++}
++
++function isNear(a: Wall, b: Wall): boolean {
++  const points = pointsOn(b);
++  return pointsOn(a).some((point) =>
++    points.some((other) => distanceBetween(point, other) <= APART),
++  );
++}
++
++/** 壁の上に、細かく並べた点。 */
++function pointsOn({ from, to }: Wall): FloorPoint[] {
++  const steps = Math.ceil(distanceBetween(from, to) / (APART / 4));
++  return Array.from({ length: steps + 1 }, (_, step) => {
++    const share = step / steps;
++    return [
++      from[0] + (to[0] - from[0]) * share,
++      from[1] + (to[1] - from[1]) * share,
++    ];
++  });
++}
+diff --git a/frontend/src/overhead-map/wall-faces.ts b/frontend/src/overhead-map/wall-faces.ts
+new file mode 100644
+index 0000000..4b48737
+--- /dev/null
++++ b/frontend/src/overhead-map/wall-faces.ts
+@@ -0,0 +1,126 @@
++import type { PackedSplats } from "@sparkjsdev/spark";
++import { Vector3 } from "three";
++import { type MapArea, readSplats } from "./draw-floors";
++
++/** これより薄い粒は、もやとみなす。白い壁の粒は薄いので、図に描く粒より下げる */
++const MIN_OPACITY = 0.1;
++/** 大きな粒は、板のように薄いものだけを数える（メートル）。厚いものは、もや */
++const LARGE = 0.4;
++const LARGEST = 2;
++const THIN = 0.04;
++/** 面の向きの、上下の成分の上限。これより上や下を向いた面は、床や棚の板とみなす */
++const MAX_TILT = 0.35;
++/** 1 つの面を表す数。中心と、面に沿った 2 本の軸の、x、y、z */
++const NUMBERS = 9;
++/** 続けて読む面の数。この数ごとに、画面を動かす時間を空ける */
++const FACES_AT_ONCE = 50_000;
++
++/** 縦に立った面。壁のほかに、家具の側面なども入る。 */
++export class WallFaces {
++  private numbers = new Float32Array(NUMBERS * 4096);
++  count = 0;
++
++  add(center: Vector3, axes: [Vector3, Vector3]) {
++    const start = this.count * NUMBERS;
++    if (start === this.numbers.length) {
++      const larger = new Float32Array(this.numbers.length * 2);
++      larger.set(this.numbers);
++      this.numbers = larger;
++    }
++    [center, ...axes].forEach((vector, index) => {
++      vector.toArray(this.numbers, start + index * 3);
++    });
++    this.count += 1;
++  }
++
++  /** すべての面を順に読む。間に、画面を動かす時間を空ける。 */
++  async readFaces(read: (face: number) => void) {
++    for (let face = 0; face < this.count; face += 1) {
++      if (face % FACES_AT_ONCE === 0) {
++        await new Promise((resolve) => setTimeout(resolve));
++      }
++      read(face);
++    }
++  }
++
++  /** 面が向いている方。上から見た x と z で、長さは 1。 */
++  facing(face: number): [x: number, z: number] {
++    const { ax, ay, az, bx, by, bz } = this.read(face);
++    const x = ay * bz - az * by;
++    const z = ax * by - ay * bx;
++    const length = Math.hypot(x, z) || 1;
++    return [x / length, z / length];
++  }
++
++  /** 面の中の点を、step（メートル）ごとに読む。 */
++  readPoints(
++    face: number,
++    step: number,
++    read: (x: number, y: number, z: number) => void,
++  ) {
++    const { x, y, z, ax, ay, az, bx, by, bz } = this.read(face);
++    const stepsA = Math.floor(Math.hypot(ax, ay, az) / step);
++    const stepsB = Math.floor(Math.hypot(bx, by, bz) / step);
++    for (let a = -stepsA; a <= stepsA; a += 1) {
++      const shareA = a / (stepsA || 1);
++      for (let b = -stepsB; b <= stepsB; b += 1) {
++        const shareB = b / (stepsB || 1);
++        // 粒は、角の無い楕円
++        if (stepsA > 0 && stepsB > 0 && shareA ** 2 + shareB ** 2 > 1) continue;
++        read(
++          x + ax * shareA + bx * shareB,
++          y + ay * shareA + by * shareB,
++          z + az * shareA + bz * shareB,
++        );
++      }
++    }
++  }
++
++  private read(face: number) {
++    const { numbers } = this;
++    const start = face * NUMBERS;
++    return {
++      x: numbers[start],
++      y: numbers[start + 1],
++      z: numbers[start + 2],
++      ax: numbers[start + 3],
++      ay: numbers[start + 4],
++      az: numbers[start + 5],
++      bx: numbers[start + 6],
++      by: numbers[start + 7],
++      bz: numbers[start + 8],
++    };
++  }
++}
++
++/** 図の範囲にある、縦に立った面を集める。 */
++export async function collectWallFaces(
++  splats: PackedSplats,
++  { left, top, width, height }: MapArea,
++): Promise<WallFaces> {
++  const faces = new WallFaces();
++  const axes = [new Vector3(), new Vector3(), new Vector3()];
++
++  await readSplats(splats, ({ center, scales, quaternion, opacity }) => {
++    if (opacity < MIN_OPACITY) return;
++    if (center.x < left || center.x > left + width) return;
++    if (center.z < top || center.z > top + height) return;
++    const sizes = scales.toArray();
++    const thinnest = Math.min(...sizes);
++    const largest = Math.max(...sizes);
++    if (largest > LARGEST || (largest > LARGE && thinnest > THIN)) return;
++
++    // いちばん薄い軸が、面の向き
++    const facing = sizes.indexOf(thinnest);
++    axes.forEach((axis, index) => {
++      axis.set(0, 0, 0).setComponent(index, 1).applyQuaternion(quaternion);
++    });
++    if (Math.abs(axes[facing].y) > MAX_TILT) return;
++    const [a, b] = [0, 1, 2].filter((index) => index !== facing);
++    faces.add(center, [
++      axes[a].multiplyScalar(sizes[a]),
++      axes[b].multiplyScalar(sizes[b]),
++    ]);
++  });
++  return faces;
++}
+diff --git a/frontend/src/rooms/FloorMap.tsx b/frontend/src/rooms/FloorMap.tsx
+index cee6a5b..a68cdc0 100644
+--- a/frontend/src/rooms/FloorMap.tsx
++++ b/frontend/src/rooms/FloorMap.tsx
+@@ -9,6 +9,7 @@ import type { HouseMap, RoomInHouse } from "../api";
+ import type { SplatScene } from "../house-viewer/splat-scene";
+ import type { Viewpoint } from "../house-viewer/viewpoint";
+ import type { FloorPicture, MapArea } from "../overhead-map/draw-floors";
++import type { Wall } from "../overhead-map/find-walls";
+ import {
+   boundsOf,
+   type FloorPoint,
+@@ -23,6 +24,8 @@ const MAX_WIDTH = 240;
+ const MAX_HEIGHT = 240;
+ /** 部屋のまわりに空ける長さ（メートル） */
+ const MARGIN = 1;
++/** 壁の太さ（メートル）。小さな図でも形が分かるように、本物より太くする */
++const WALL_THICKNESS = 0.22;
+ /** 名前の 1 文字の大きさ（px）。text-xs に合わせる */
+ const LETTER_SIZE = 12;
+ 
+@@ -30,7 +33,7 @@ interface FloorMapProps {
+   propertyId: number;
+   map: HouseMap;
+   /** 階ごとの、上から見た家の図。描き終わるまでは無い */
+-  pictures?: FloorPicture[];
++  pictures?: (FloorPicture & { walls: Wall[] })[];
+   currentRoom?: RoomInHouse;
+   currentFloor?: number;
+   scene: SplatScene;
+@@ -80,7 +83,9 @@ export function FloorMap({
+         {picture && !plan && (
+           <div className="absolute inset-0 overflow-hidden">
+             <div className="absolute" style={paper.cover(picture.area)}>
+-              <OverheadMap picture={picture} aria-hidden />
++              <OverheadMap picture={picture} aria-hidden>
++                <Walls walls={picture.walls} />
++              </OverheadMap>
+             </div>
+           </div>
+         )}
+@@ -118,6 +123,22 @@ export function FloorMap({
+   );
+ }
+ 
++/** 壁を、間取り図のように、太い線で描く。 */
++function Walls({ walls }: { walls: Wall[] }) {
++  return walls.map(({ from, to }) => (
++    <line
++      key={`${from} ${to}`}
++      x1={from[0]}
++      y1={from[1]}
++      x2={to[0]}
++      y2={to[1]}
++      strokeWidth={WALL_THICKNESS}
++      strokeLinecap="square"
++      className="stroke-foreground"
++    />
++  ));
++}
++
+ interface Paper {
+   width: number;
+   height: number;
 diff --git a/frontend/src/rooms/HouseMap.tsx b/frontend/src/rooms/HouseMap.tsx
-index bee2ac4..b301002 100644
+index bee2ac4..3d57847 100644
 --- a/frontend/src/rooms/HouseMap.tsx
 +++ b/frontend/src/rooms/HouseMap.tsx
-@@ -52,7 +52,8 @@ function MapPanel({ propertyId, map, scene, onEnterRoom }: MapPanelProps) {
+@@ -6,6 +6,7 @@ import { getHouseMapOptions } from "../api/@tanstack/react-query.gen";
+ import type { SplatScene } from "../house-viewer/splat-scene";
+ import type { Viewpoint } from "../house-viewer/viewpoint";
+ import { drawFloors } from "../overhead-map/draw-floors";
++import { findWalls } from "../overhead-map/find-walls";
+ import { FloorMap } from "./FloorMap";
+ import { useCurrentPlace } from "./use-current-place";
+ 
+@@ -52,12 +53,21 @@ function MapPanel({ propertyId, map, scene, onEnterRoom }: MapPanelProps) {
    const { floor_heights_m, floor_plans, rooms } = map;
    const pictures = useQuery({
      queryKey: ["floor-pictures", propertyId, floor_heights_m],
 -    queryFn: () => drawFloors(scene.splats, floor_heights_m),
-+    queryFn: () =>
-+      drawFloors(scene.splats, floor_heights_m, { hasThickWalls: true }),
++    queryFn: async () => {
++      const drawn = await drawFloors(scene.splats, floor_heights_m);
++      if (drawn.length === 0) return [];
++      const { area } = drawn[0];
++      const walls = await findWalls(scene.splats, floor_heights_m, area);
++      return drawn.map((picture, floor) => ({
++        ...picture,
++        walls: walls[floor],
++      }));
++    },
      // すべての階に間取り図があれば、要らない。部屋も無ければ、地図の範囲を決めるのに使う
      enabled:
        isOpen &&
-diff --git a/frontend/tests/overhead-map/draw-floors.test.ts b/frontend/tests/overhead-map/draw-floors.test.ts
-index 9d7f199..959b46a 100644
---- a/frontend/tests/overhead-map/draw-floors.test.ts
-+++ b/frontend/tests/overhead-map/draw-floors.test.ts
-@@ -80,3 +80,54 @@ test("家から離れて散った粒は、図の外に出す", async () => {
- test("描く粒が無ければ、図も無い", async () => {
-   expect(await drawFloors(houseOf([]), [0])).toEqual([]);
- });
+       (rooms.length === 0 || floor_plans.length < floor_heights_m.length),
+-    // 描くのに 1 秒ほどかかるので、地図を閉じても、内見の間は持っておく
++    // 描くのに 4 秒ほどかかるので、地図を閉じても、内見の間は持っておく
+     staleTime: Infinity,
+     gcTime: 0,
+     // 手元の粒から描くので、通信が切れていてもよい
+diff --git a/frontend/tests/overhead-map/find-walls.test.ts b/frontend/tests/overhead-map/find-walls.test.ts
+new file mode 100644
+index 0000000..509032d
+--- /dev/null
++++ b/frontend/tests/overhead-map/find-walls.test.ts
+@@ -0,0 +1,113 @@
++import { PackedSplats } from "@sparkjsdev/spark";
++import { Color, Quaternion, Vector3 } from "three";
++import { expect, test } from "vitest";
++import { findWalls, type Wall } from "../../src/overhead-map/find-walls";
++import {
++  distanceBetween,
++  type FloorPoint,
++} from "../../src/overhead-map/floor-outline";
 +
-+/** x の from から to まで、床から top の高さまで続く板。 */
-+function board(from: number, to: number, z: number, top: number): Splat[] {
-+  const splats: Splat[] = [];
-+  for (let x = from; x <= to; x += 0.03) {
-+    for (let y = 0.05; y <= top; y += 0.1) {
-+      splats.push({ at: [x, y, z], color: "#ff0000" });
-+    }
-+  }
-+  return splats;
++const UP = new Vector3(0, 1, 0);
++const area = { left: -2, top: -2, width: 14, height: 14 };
++
++interface Board {
++  from: FloorPoint;
++  to: FloorPoint;
++  /** 床からの高さ（メートル） */
++  height?: number;
++  floor?: number;
++  opacity?: number;
 +}
 +
-+test("壁を太くすると、天井の近くまで続く所だけが、太い黒の線になる", async () => {
-+  const house = houseOf([
-+    ...board(0, 2, 0, 2.4),
-+    // 腰の高さの家具と、短い柱
-+    ...board(0, 2, 1, 1),
-+    ...board(1, 1.1, 2, 2.4),
-+  ]);
-+  const [usual] = await drawFloors(house, [0]);
-+  const [thick] = await drawFloors(house, [0], { hasThickWalls: true });
-+
-+  const black = [28, 27, 26, 255];
-+  expect(pixelAt(thick, 1, 0)).toEqual(black);
-+  // 粒の無い、となりの所まで太くなる
-+  expect(pixelAt(usual, 1, 0.05)[3]).toBe(0);
-+  expect(pixelAt(thick, 1, 0.05)).toEqual(black);
-+  for (const z of [1, 2]) {
-+    expect(pixelAt(thick, 1, z)).toEqual(pixelAt(usual, 1, z));
-+  }
-+});
-+
-+test("模様の無い壁のように、大きな粒が少しだけでも、壁とわかる", async () => {
-+  const house = new PackedSplats({ maxSplats: 40 });
-+  for (let x = 0; x < 2; x += 0.4) {
-+    for (let y = 0.2; y < 2.4; y += 0.4) {
-+      house.pushSplat(
-+        new Vector3(x, y, 0),
-+        new Vector3(0.25, 0.25, 0.001),
-+        new Quaternion(),
-+        1,
-+        new Color("white"),
-+      );
++/** 縦に立てた板を、白い壁のように、大きくて薄い粒で作る。 */
++function houseOf(boards: Board[]) {
++  const house = new PackedSplats({ maxSplats: 10_000 });
++  for (const { from, to, height = 2.4, floor = 0, opacity = 0.2 } of boards) {
++    const length = distanceBetween(from, to);
++    const angle = Math.atan2(to[1] - from[1], to[0] - from[0]);
++    const turn = new Quaternion().setFromAxisAngle(UP, -angle);
++    for (let along = 0.2; along < length; along += 0.2) {
++      for (let y = 0.2; y < height; y += 0.2) {
++        const share = along / length;
++        const x = from[0] + (to[0] - from[0]) * share;
++        const z = from[1] + (to[1] - from[1]) * share;
++        const size = new Vector3(0.2, 0.2, 0.002);
++        const at = new Vector3(x, floor + y, z);
++        house.pushSplat(at, size, turn, opacity, new Color("white"));
++      }
 +    }
 +  }
-+  const [floor] = await drawFloors(house, [0], { hasThickWalls: true });
++  return house;
++}
 +
-+  for (const x of [0.2, 0.6, 1]) {
-+    expect(pixelAt(floor, x, 0)).toEqual([28, 27, 26, 255]);
-+  }
++/** 原点のまわりに回した位置 */
++function turned([x, z]: FloorPoint, degrees: number): FloorPoint {
++  const angle = (degrees * Math.PI) / 180;
++  const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
++  return [x * cos - z * sin, x * sin + z * cos];
++}
++
++/** 端の向きと順番によらず、この端と端を結ぶ壁があるか。 */
++function hasWall(walls: Wall[], from: FloorPoint, to: FloorPoint): boolean {
++  const isAt = (a: FloorPoint, b: FloorPoint) => distanceBetween(a, b) < 0.4;
++  return walls.some(
++    (wall) =>
++      (isAt(wall.from, from) && isAt(wall.to, to)) ||
++      (isAt(wall.from, to) && isAt(wall.to, from)),
++  );
++}
++
++const corners: FloorPoint[] = [
++  [0, 0],
++  [6, 0],
++  [6, 4],
++  [0, 4],
++];
++
++test.each([0, 8, 30])(
++  "%i 度回った家の壁を、端から端まで見つける",
++  async (degrees) => {
++    const [a, b, c, d] = corners.map((corner) => turned(corner, degrees));
++    const sides = [
++      { from: a, to: b },
++      { from: b, to: c },
++      { from: c, to: d },
++      { from: d, to: a },
++    ];
++    const [walls] = await findWalls(houseOf(sides), [0], area);
++
++    expect(walls).toHaveLength(4);
++    for (const { from, to } of sides)
++      expect(hasWall(walls, from, to)).toBe(true);
++  },
++);
++
++test("低い家具と、短い柱と、離れた塀は、壁にしない", async () => {
++  const wall: Board = { from: [0, 0], to: [6, 0] };
++  const house = houseOf([
++    wall,
++    { from: [1, 2], to: [4, 2], height: 1 },
++    { from: [2, 1], to: [2.6, 1] },
++    { from: [0, 8], to: [5, 8] },
++  ]);
++  const [walls] = await findWalls(house, [0], area);
++
++  expect(walls).toHaveLength(1);
++  expect(hasWall(walls, wall.from, wall.to)).toBe(true);
++});
++
++test("天井がななめで低い壁も、階ごとに見つける", async () => {
++  const downstairs: Board = { from: [0, 0], to: [6, 0] };
++  const upstairs: Board = { from: [0, 4], to: [6, 4], height: 1.6, floor: 3 };
++  const house = houseOf([downstairs, upstairs]);
++  const [first, second] = await findWalls(house, [0, 3], area);
++
++  expect(first).toHaveLength(1);
++  expect(hasWall(first, downstairs.from, downstairs.to)).toBe(true);
++  expect(second).toHaveLength(1);
++  expect(hasWall(second, upstairs.from, upstairs.to)).toBe(true);
++});
++
++test("壁が無ければ、何も見つからない", async () => {
++  expect(await findWalls(houseOf([]), [0, 3], area)).toEqual([[], []]);
 +});
