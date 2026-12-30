@@ -1,6 +1,6 @@
 diff --git a/frontend/src/house-viewer/MouseReleaseGuide.tsx b/frontend/src/house-viewer/MouseReleaseGuide.tsx
 new file mode 100644
-index 0000000..7cfc7bd
+index 0000000..5eb3efd
 --- /dev/null
 +++ b/frontend/src/house-viewer/MouseReleaseGuide.tsx
 @@ -0,0 +1,32 @@
@@ -13,7 +13,7 @@ index 0000000..7cfc7bd
 +
 +/**
 + * マウスを捕まえていてカーソルが見えない間、出し方を知らせる。
-+ * ツールバーの上に出す。マウスの無いスマートフォンやタブレットでは出さない。
++ * 右下に出し、幅が足りなければ、ツールバーより上に置く。マウスの無いスマートフォンやタブレットでは出さない。
 + */
 +export function MouseReleaseGuide({ element }: MouseReleaseGuideProps) {
 +  const isCaptured = useSyncExternalStore(
@@ -23,8 +23,8 @@ index 0000000..7cfc7bd
 +
 +  if (!isCaptured) return null;
 +  return (
-+    <p className="pointer-events-none absolute inset-x-0 bottom-24 mx-auto hidden w-max rounded-full bg-panel px-4 text-sm leading-10 shadow-md motion-safe:animate-emerge pointer-fine:block">
-+      <kbd className="mr-1 rounded border border-foreground/30 px-1.5 py-0.5 font-sans">
++    <p className="pointer-events-none absolute right-[var(--guide-right,1rem)] bottom-[var(--guide-bottom,6rem)] hidden w-max rounded-full bg-panel px-4 text-sm leading-10 shadow-md motion-safe:animate-emerge min-[54rem]:px-6.5 min-[54rem]:text-[1.4rem] min-[54rem]:leading-16 pointer-fine:block xl:bottom-[var(--guide-bottom,1.125rem)]">
++      <kbd className="mr-[0.3em] rounded border border-foreground/30 px-[0.4em] py-[0.15em] font-sans">
 +        Esc
 +      </kbd>
 +      キーを押すと、カーソルが出ます
@@ -56,6 +56,22 @@ index cf274f0..1e44b37 100644
      </div>
    );
  }
+diff --git a/frontend/src/pages/ViewingPage.tsx b/frontend/src/pages/ViewingPage.tsx
+index 16119f8..9dcc89d 100644
+--- a/frontend/src/pages/ViewingPage.tsx
++++ b/frontend/src/pages/ViewingPage.tsx
+@@ -226,8 +226,9 @@ function House({ propertyId, isVisitor, viewing, savedQuality }: HouseProps) {
+   }
+ 
+   return (
+-    // スマートフォンの幅では、スティックを、下の中央のツールバーより上に置く
+-    <div className="relative h-full max-sm:[--stick-bottom:6rem] portrait:has-[#house-chat[data-open]]:[--stick-bottom:calc(45dvh+7rem)]">
++    // スマートフォンの幅では、スティックを、下の中央のツールバーより上に置く。
++    // 右下の案内（--guide）は、開いたチャットに重なる幅では、チャットの左か上によける
++    <div className="relative h-full max-sm:[--stick-bottom:6rem] portrait:has-[#house-chat[data-open]]:[--stick-bottom:calc(45dvh+7rem)] max-xl:landscape:has-[#house-chat[data-open]]:[--guide-right:23.5rem] max-xl:portrait:has-[#house-chat[data-open]]:[--guide-bottom:calc(45dvh+7rem)] xl:has-[#house-chat[data-open]]:[--guide-bottom:6rem] xl:has-[#house-chat[data-open]]:[--guide-right:23.5rem]">
+       <ErrorBoundary fallback={<LoadFailure />}>
+         <Suspense fallback={<HouseLoading />}>
+           <HouseViewer
 diff --git a/frontend/tests/house-viewer/MouseReleaseGuide.test.tsx b/frontend/tests/house-viewer/MouseReleaseGuide.test.tsx
 new file mode 100644
 index 0000000..0333176
